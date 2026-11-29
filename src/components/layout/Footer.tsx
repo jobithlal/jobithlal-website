@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Mail, MapPin, MessageCircle } from "lucide-react";
 import { footerNav } from "./nav";
-import { Logo } from "./Logo";
+import { Logo, logoFrom } from "./Logo";
 import { BackToTop, CopyrightYear } from "./FooterClient";
 import { CookieSettingsButton } from "@/components/analytics/Analytics";
 import type { SiteSettings, Service } from "@/content/schema";
@@ -13,7 +13,7 @@ export function Footer({ site, services, cookieSettings = false }: { site: SiteS
     <footer className="relative border-t border-line bg-bg">
       <div className="container-x grid grid-cols-2 gap-x-6 gap-y-12 py-16 md:grid-cols-12 md:gap-12 md:py-20">
         <div className="col-span-2 md:col-span-4">
-          <Logo text={site.logoText} subtitle={site.logoSubtitle} imageUrl={site.logoImageUrl} />
+          <Logo logo={logoFrom(site)} variant="footer" />
           <p className="mt-6 max-w-xs text-fg-2">{site.tagline}</p>
           <ul className="mt-8 space-y-3 text-sm text-fg-2">
             <li>

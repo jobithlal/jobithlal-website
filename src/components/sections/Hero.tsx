@@ -8,7 +8,7 @@ import { MediaFrame } from "@/components/media/MediaFrame";
 import { ButtonLink } from "@/components/ui/Button";
 import { MaskLines } from "@/components/ui/Reveal";
 import { artFor } from "@/content/service-map";
-import { Logo } from "@/components/layout/Logo";
+import { Logo, type LogoData } from "@/components/layout/Logo";
 import { SplitNavLeft, SplitNavRight, type SplitNavProps } from "@/components/layout/Header";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +22,7 @@ const PANEL_CLIP =
   "[clip-path:polygon(0_0,100%_0,100%_100%,18%_100%,0_86%)] split:[clip-path:polygon(0_0,100%_0,100%_100%,17%_100%,0_80%)]";
 
 export type HeroNavData = SplitNavProps & {
-  logo: { text: string; subtitle: string; imageUrl?: string };
+  logo: LogoData;
 };
 
 function ServiceCard({ service, delay }: { service: Service; delay: number }) {
@@ -140,7 +140,7 @@ export function Hero({
               animate={{ opacity: 1 }}
               transition={{ duration: 0.8, delay: 0.25 }}
             >
-              <Logo text={nav.logo.text} subtitle={nav.logo.subtitle} imageUrl={nav.logo.imageUrl} />
+              <Logo logo={nav.logo} />
             </motion.div>
           )}
           <motion.p

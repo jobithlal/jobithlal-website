@@ -1,32 +1,87 @@
 import Link from "next/link";
 import Image from "next/image";
+import { LOGO_SIZE_DEFAULTS, type LogoSize, type SiteSettings } from "@/content/schema";
 import { cn } from "@/lib/utils";
 
-export function Logo({
-  text,
-  subtitle,
-  imageUrl,
-  className,
-  showSubtitle = true,
-}: {
+export type LogoData = {
   text: string;
   subtitle?: string;
   imageUrl?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  size?: LogoSize;
+};
+
+/** Pulls the logo fields out of site settings. */
+export function logoFrom(site: SiteSettings): LogoData {
+  return {
+    text: site.logoText,
+    subtitle: site.logoSubtitle,
+    imageUrl: site.logoImageUrl,
+    imageWidth: site.logoImageWidth,
+    imageHeight: site.logoImageHeight,
+    size: site.logoSize,
+  };
+}
+
+/**
+ * Site logo — an uploaded image or the text wordmark.
+ * An image logo keeps its natural aspect ratio: the height comes from the admin
+ * size settings (phones / desktop, or the footer size) and the width follows.
+ */
+export function Logo({
+  logo,
+  variant = "header",
+  className,
+  showSubtitle = true,
+}: {
+  logo: LogoData;
+  variant?: "header" | "footer";
   className?: string;
   showSubtitle?: boolean;
 }) {
+  const size = logo.size ?? LOGO_SIZE_DEFAULTS;
+  const w = logo.imageWidth ?? 400;
+  const h = logo.imageHeight ?? 100;
+  const subtitleOn = showSubtitle && !!logo.subtitle && (!logo.imageUrl || size.showSubtitle);
+  const heights =
+    variant === "footer"
+      ? { "--logo-h": `${size.footer}px`, "--logo-h-sm": `${Math.min(size.footer, Math.round(size.footer * 0.85))}px` }
+      : { "--logo-h": `${size.desktop}px`, "--logo-h-sm": `${size.mobile}px` };
+
   return (
-    <Link href="/" aria-label={`${text} — home`} className={cn("group inline-flex flex-col leading-none", className)}>
-      {imageUrl ? (
-        <Image src={imageUrl} alt={text} width={180} height={40} className="h-8 w-auto" priority />
+    <Link
+      href="/"
+      aria-label={`${logo.text} — home`}
+      className={cn("group inline-flex flex-col items-start leading-none", className)}
+      style={heights as React.CSSProperties}
+    >
+      {logo.imageUrl ? (
+        <Image
+          src={logo.imageUrl}
+          alt={logo.text}
+          width={w}
+          height={h}
+          priority={variant === "header"}
+          sizes={`${Math.ceil((size.desktop * w) / h)}px`}
+          // Height is set; width follows the true ratio. object-contain guards against any distortion.
+          className="block h-[var(--logo-h-sm)] w-auto max-w-[min(62vw,22rem)] shrink-0 object-contain object-left md:h-[var(--logo-h)]"
+        />
       ) : (
         <span className="whitespace-nowrap font-display text-[1.35rem] font-bold tracking-[-0.02em] sm:text-2xl">
           <span className="mr-1 inline-block text-accent-fg transition-transform duration-500 ease-[var(--ease-out)] group-hover:rotate-12">/</span>
-          {text}
+          {logo.text}
         </span>
       )}
-      {showSubtitle && subtitle && (
-        <span className="mt-1.5 whitespace-nowrap pl-[1.15rem] text-[0.58rem] font-semibold uppercase tracking-[0.32em] text-muted">{subtitle}</span>
+      {subtitleOn && (
+        <span
+          className={cn(
+            "mt-1.5 whitespace-nowrap text-[0.58rem] font-semibold uppercase tracking-[0.32em] text-muted",
+            !logo.imageUrl && "pl-[1.15rem]",
+          )}
+        >
+          {logo.subtitle}
+        </span>
       )}
     </Link>
   );

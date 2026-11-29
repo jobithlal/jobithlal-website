@@ -4,6 +4,7 @@ import { saveGeneralSettings, saveSocialLinks } from "@/app/admin/actions/settin
 import { Btn, Card, Input, Toggle, useActionForm } from "@/components/admin/kit";
 import { MediaField, type PickedMedia } from "@/components/admin/MediaPicker";
 import type { SiteSettings } from "@/content/schema";
+import { LogoSizeControls } from "./LogoSizeControls";
 
 export function GeneralForm({ v, canEdit, storageReady }: { v: SiteSettings & { logo: PickedMedia }; canEdit: boolean; storageReady: boolean }) {
   const { formProps, pending, errors: e } = useActionForm(saveGeneralSettings, { trackDirty: true });
@@ -15,7 +16,8 @@ export function GeneralForm({ v, canEdit, storageReady }: { v: SiteSettings & { 
           <Input label="Website URL" name="url" type="url" defaultValue={v.url} errors={e.url} hint="Used for canonical links and the sitemap." />
           <Input label="Logo text" name="logoText" defaultValue={v.logoText} errors={e.logoText} />
           <Input label="Logo subtitle" name="logoSubtitle" defaultValue={v.logoSubtitle} errors={e.logoSubtitle} />
-          <MediaField label="Logo image (optional)" name="logo" value={v.logo} accept="IMAGE" storageReady={storageReady} hint="Replaces the text logo. Use a wide PNG/WebP with transparency." />
+          <MediaField label="Logo image (optional)" name="logo" value={v.logo} accept="IMAGE" storageReady={storageReady} hint="Replaces the text logo. Use a PNG/WebP/SVG with transparency, trimmed close to the artwork." />
+          <LogoSizeControls initial={v.logoSize} logoUrl={v.logo?.url} logoText={v.logoText} subtitle={v.logoSubtitle} errors={e} />
           <Input label="Tagline" name="tagline" defaultValue={v.tagline} errors={e.tagline} />
           <Input label="Business email" name="email" type="email" defaultValue={v.email} errors={e.email} />
           <Input label="WhatsApp" name="whatsapp" defaultValue={v.whatsapp} errors={e.whatsapp} hint="International format, e.g. +97477350438" />

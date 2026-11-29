@@ -1,4 +1,5 @@
 import { HomeSections } from "@/components/sections/HomeSections";
+import { logoFrom } from "@/components/layout/Logo";
 import { getAppearance, getFeaturedProjects, getHero, getHome, getHomeLayout, getServices, getSiteSettings, getTicker } from "@/lib/content";
 import { getBlogSettings } from "@/lib/blog";
 import type { HeroNavData } from "@/components/sections/Hero";
@@ -16,7 +17,7 @@ export default async function HomePage() {
     getBlogSettings(),
   ]);
   const nav: HeroNavData = {
-    logo: { text: site.logoText, subtitle: site.logoSubtitle, imageUrl: site.logoImageUrl },
+    logo: logoFrom(site),
     services: services.map((s) => ({ slug: s.slug, title: s.title, subtitle: s.subtitle })),
     themeToggle: appearance.mode === "toggle",
     showBlog: blog.showInHeader,

@@ -15,11 +15,24 @@ const generalSchema = siteSettingsSchema.omit({ socials: true });
 export async function saveGeneralSettings(fd: FormData): Promise<ActionResult> {
   return guarded("settings:edit", async (user) => {
     const f = formObject(fd) as Record<string, string>;
+    const logoUrl = f.logoUrl?.trim() || undefined;
+    // Record the logo's natural size so the site keeps its true aspect ratio.
+    const logoAsset = logoUrl
+      ? await requireDb().mediaAsset.findFirst({ where: { url: logoUrl }, select: { width: true, height: true } })
+      : null;
     const parsed = generalSchema.safeParse({
       name: f.name?.trim(),
       logoText: f.logoText?.trim(),
       logoSubtitle: f.logoSubtitle?.trim(),
-      logoImageUrl: f.logoUrl?.trim() || undefined,
+      logoImageUrl: logoUrl,
+      logoImageWidth: logoAsset?.width ?? undefined,
+      logoImageHeight: logoAsset?.height ?? undefined,
+      logoSize: {
+        desktop: Number(f["logoSize.desktop"]),
+        mobile: Number(f["logoSize.mobile"]),
+        footer: Number(f["logoSize.footer"]),
+        showSubtitle: f["logoSize.showSubtitle"] === "true",
+      },
       tagline: f.tagline?.trim(),
       url: f.url?.trim().replace(/\/$/, ""),
       email: f.email?.trim().toLowerCase(),

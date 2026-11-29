@@ -37,11 +37,37 @@ export const mediaSchema = z.object({
 });
 export type Media = z.infer<typeof mediaSchema>;
 
+export const LOGO_SIZE_LIMITS = {
+  desktop: { min: 16, max: 72 },
+  mobile: { min: 16, max: 56 },
+  footer: { min: 16, max: 120 },
+} as const;
+export const LOGO_SIZE_DEFAULTS = { desktop: 32, mobile: 28, footer: 40, showSubtitle: false };
+const logoPx = (k: keyof typeof LOGO_SIZE_LIMITS) =>
+  z
+    .number({ error: "Enter a number of pixels." })
+    .int()
+    .min(LOGO_SIZE_LIMITS[k].min, `At least ${LOGO_SIZE_LIMITS[k].min}px.`)
+    .max(LOGO_SIZE_LIMITS[k].max, `At most ${LOGO_SIZE_LIMITS[k].max}px.`);
+export const logoSizeSchema = z.object({
+  desktop: logoPx("desktop"),
+  mobile: logoPx("mobile"),
+  footer: logoPx("footer"),
+  /** Show the subtitle line under an image logo (the text logo always shows it). */
+  showSubtitle: z.boolean(),
+});
+export type LogoSize = z.infer<typeof logoSizeSchema>;
+
 export const siteSettingsSchema = z.object({
   name: z.string(),
   logoText: z.string(),
   logoSubtitle: z.string(),
   logoImageUrl: z.string().optional(),
+  /** Natural pixel size of the logo image, so it always renders at its true aspect ratio. */
+  logoImageWidth: z.number().int().positive().optional(),
+  logoImageHeight: z.number().int().positive().optional(),
+  /** Display heights (px) for an image logo. Width follows the image's aspect ratio. */
+  logoSize: logoSizeSchema.default(LOGO_SIZE_DEFAULTS),
   tagline: z.string(),
   url: z.string().url(),
   email: z.string().email(),

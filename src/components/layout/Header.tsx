@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, LayoutGroup, motion, useMotionValueEvent, useScroll } from "motion/react";
 import { ChevronDown, Menu, X, ArrowUpRight } from "lucide-react";
 import { blogNavItem, headerNav, mainNav } from "./nav";
-import { Logo } from "./Logo";
+import { Logo, type LogoData } from "./Logo";
 import { ThemeToggle } from "./Theme";
 import { ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 export type ServiceLink = { slug: string; title: string; subtitle: string };
 
 type HeaderProps = {
-  logo: { text: string; subtitle: string; imageUrl?: string };
+  logo: LogoData;
   services: ServiceLink[];
   /** Show the visitor light/dark switch (Admin → Settings → Appearance). */
   themeToggle?: boolean;
@@ -117,7 +117,7 @@ export function HeaderShell({ logo, services, themeToggle, showBlog = false, beh
         <div className="container-x flex h-20 items-center justify-between gap-6 lg:h-24">
           {/* Left: logo + navigation in an outlined pill (active page = filled pill) */}
           <div className="flex min-w-0 items-center gap-8">
-            <Logo text={logo.text} subtitle={logo.subtitle} imageUrl={logo.imageUrl} />
+            <Logo logo={logo} />
 
             <nav aria-label="Main" className="hidden split:block">
               <ul className="flex items-center gap-0.5 rounded-full border border-line bg-bg/50 p-1 backdrop-blur-md">

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { logoFrom } from "@/components/layout/Logo";
 import { Header, HeaderShell } from "./Header";
 import { Footer } from "./Footer";
 import { Providers } from "./Providers";
@@ -13,7 +14,7 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
   const [site, services, analytics, appearance, blog] = await Promise.all([getSiteSettings(), getServices(), getAnalyticsSettings(), getAppearance(), getBlogSettings()]);
   const ga = analytics.enabled && analytics.ga4MeasurementId ? analytics.ga4MeasurementId : null;
   const headerProps = {
-    logo: { text: site.logoText, subtitle: site.logoSubtitle, imageUrl: site.logoImageUrl },
+    logo: logoFrom(site),
     services: services.map((s) => ({ slug: s.slug, title: s.title, subtitle: s.subtitle })),
     themeToggle: appearance.mode === "toggle",
     showBlog: blog.showInHeader,
