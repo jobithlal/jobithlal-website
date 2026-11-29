@@ -66,12 +66,24 @@ export function SectionForm({
               </div>
             </div>
           </Card>
-          <Card title="Background media" description="Video is muted, plays inline, pauses off-screen and is skipped for visitors who prefer reduced motion. The image is the poster/fallback.">
+          <Card title="Background media" description="Video is muted, plays inline, pauses off-screen and is skipped for visitors who prefer reduced motion. The image is the poster/fallback. Use an uploaded video or a YouTube/Vimeo link — an uploaded video takes priority.">
             <div className="grid gap-4 sm:grid-cols-2">
               <MediaField label="Desktop image / poster" name="heroImage" value={m(med.imageUrl)} accept="IMAGE" storageReady={storageReady} />
               <MediaField label="Desktop video" name="heroVideo" value={m(med.videoUrl)} accept="VIDEO" storageReady={storageReady} />
               <MediaField label="Mobile image / poster" name="heroMobileImage" value={m(med.mobileImageUrl)} accept="IMAGE" storageReady={storageReady} />
               <MediaField label="Mobile video" name="heroMobileVideo" value={m(med.mobileVideoUrl)} accept="VIDEO" storageReady={storageReady} />
+              <div className="sm:col-span-2">
+                <Input
+                  label="YouTube or Vimeo link"
+                  name="heroVideoLink"
+                  type="url"
+                  inputMode="url"
+                  placeholder="https://www.youtube.com/watch?v=…"
+                  defaultValue={s(med.externalVideoUrl)}
+                  errors={err("media.externalVideoUrl")}
+                  hint="Plays muted and looping with no controls, cropped to fill the frame. Used when no video is uploaded above (on phones, an uploaded mobile video still wins). Without a poster image, the video's own thumbnail is shown while it loads. Public or unlisted videos only."
+                />
+              </div>
               <Input label="Alt text" name="mediaAlt" defaultValue={s(med.alt)} hint="Leave empty if the media is purely decorative." />
               <Input label="Focal point" name="focal" defaultValue={s(med.focal) || "60% 50%"} errors={err("media.focal")} hint="The hero frame is portrait (4:5) — use a portrait image or video. The focal point keeps the subject in view, e.g. 50% 30%." />
               <Input label="Media opacity (%)" name="mediaOpacity" type="number" min={0} max={100} defaultValue={Math.round(Number(data.mediaOpacity ?? 0.85) * 100)} />

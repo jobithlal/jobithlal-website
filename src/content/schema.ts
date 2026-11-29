@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseVideoLink } from "@/lib/video-embed";
 import { SERVICE_ICON_VALUES } from "./service-map";
 
 /**
@@ -24,6 +25,12 @@ export const mediaSchema = z.object({
   mobileImageUrl: z.string().url().or(z.string().startsWith("/")).optional(),
   videoUrl: z.string().url().or(z.string().startsWith("/")).optional(),
   mobileVideoUrl: z.string().url().or(z.string().startsWith("/")).optional(),
+  /** YouTube or Vimeo page link, played as a muted looping background (used when no uploaded video applies). */
+  externalVideoUrl: z
+    .string()
+    .url("Enter a full link, starting with https://")
+    .refine((v) => parseVideoLink(v) !== null, "Use a YouTube or Vimeo video link, e.g. https://www.youtube.com/watch?v=…")
+    .optional(),
   alt: z.string().max(200).default(""),
   /** CSS object-position, e.g. "60% 40%" */
   focal: z.string().max(20).default("50% 50%"),

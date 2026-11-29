@@ -6,12 +6,16 @@ import { useReducedMotion } from "motion/react";
 import type { Media } from "@/content/schema";
 import { Artwork, type ArtVariant } from "./Artwork";
 import { cn } from "@/lib/utils";
+import { backgroundEmbed, parseVideoLink } from "@/lib/video-embed";
 
 /**
  * Renders an uploaded video (with poster fallback) or image; otherwise designed artwork.
  * - Videos are muted, inline and only play while visible.
  * - Reduced-motion users see the poster only.
  * - `playOnHover` keeps a preview paused until the card is hovered/focused.
+ * - A YouTube/Vimeo link (`externalVideoUrl`) plays as a muted, looping, controls-free
+ *   background when no uploaded video applies, cropped to cover the frame like
+ *   `object-fit: cover` and positioned by the focal point. It only loads once visible.
  */
 export function MediaFrame({
   media,
@@ -34,7 +38,11 @@ export function MediaFrame({
 }) {
   const reduce = useReducedMotion();
   const videoRef = useRef<HTMLVideoElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
+  const [embedSeen, setEmbedSeen] = useState(false);
+  const [embedReady, setEmbedReady] = useState(false);
+  const [thumbFallback, setThumbFallback] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
@@ -54,7 +62,24 @@ export function MediaFrame({
   }, []);
 
   const videoSrc = (isMobile && media.mobileVideoUrl) || media.videoUrl;
-  const poster = (isMobile && media.mobileImageUrl) || media.imageUrl;
+  const link = !videoSrc ? parseVideoLink(media.externalVideoUrl) : null;
+  const embed = link ? backgroundEmbed(link) : null;
+  const uploadedPoster = (isMobile && media.mobileImageUrl) || media.imageUrl;
+  const poster = uploadedPoster || embed?.poster;
+
+  // Load the embed only once the frame scrolls into view (and never for reduced motion).
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || !embed || reduce) return;
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) {
+        setEmbedSeen(true);
+        io.disconnect();
+      }
+    }, { rootMargin: "200px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [embed, reduce]);
   const shouldPlay = !!videoSrc && !reduce && visible && (!playOnHover || hovered);
 
   useEffect(() => {
@@ -68,17 +93,63 @@ export function MediaFrame({
 
   if (!videoSrc && !poster) return <Artwork variant={art} className={className} />;
 
+  const [fx = "50%", fy = "50%"] = objectPosition.split(/\s+/);
+
   return (
-    <div className={cn("absolute inset-0 overflow-hidden bg-bg-2", className)} style={{ opacity }}>
-      {poster && (
+    <div
+      ref={rootRef}
+      className={cn("absolute inset-0 overflow-hidden bg-bg-2 [container-type:size]", className)}
+      style={{ opacity }}
+    >
+      {poster && !uploadedPoster && (
+        // Provider thumbnail (not in next/image remotePatterns), shown while the embed loads.
         <Image
-          src={poster}
+          src={thumbFallback ? poster.replace("maxresdefault", "hqdefault") : poster}
+          alt={media.alt}
+          fill
+          unoptimized
+          sizes={sizes}
+          className="object-cover"
+          style={{ objectPosition }}
+          // Older/low-res YouTube uploads have no max-resolution thumbnail (YouTube serves a 120px placeholder).
+          onLoad={(e) => {
+            if (!thumbFallback && e.currentTarget.naturalWidth <= 120) setThumbFallback(true);
+          }}
+          onError={() => setThumbFallback(true)}
+        />
+      )}
+      {uploadedPoster && (
+        <Image
+          src={uploadedPoster}
           alt={media.alt}
           fill
           sizes={sizes}
           priority={priority}
           className="object-cover"
           style={{ objectPosition }}
+        />
+      )}
+      {embed && embedSeen && !reduce && (
+        <iframe
+          src={embed.src}
+          title={media.alt || "Background video"}
+          aria-hidden
+          tabIndex={-1}
+          allow="autoplay; encrypted-media; picture-in-picture"
+          referrerPolicy="strict-origin-when-cross-origin"
+          onLoad={() => setTimeout(() => setEmbedReady(true), 900)}
+          className={cn(
+            "pointer-events-none absolute max-w-none border-0 transition-opacity duration-700",
+            embedReady ? "opacity-100" : "opacity-0",
+          )}
+          // 16:9 player scaled to cover the frame; left/top + translate mimic object-position.
+          style={{
+            width: "max(100cqw, 177.78cqh)",
+            height: "max(100cqh, 56.25cqw)",
+            left: fx,
+            top: fy,
+            transform: `translate(-${fx}, -${fy}) scale(1.02)`,
+          }}
         />
       )}
       {videoSrc && !reduce && (

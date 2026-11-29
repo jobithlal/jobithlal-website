@@ -62,6 +62,7 @@ export function buildSection(key: string, flat: Record<string, string | string[]
           mobileImageUrl: url(u.heroMobileImageUrl) ?? url(u.heroMobileVideoPoster),
           videoUrl: url(u.heroVideoUrl),
           mobileVideoUrl: url(u.heroMobileVideoUrl),
+          externalVideoUrl: url(u.heroVideoLink),
           alt: str(u.mediaAlt),
           focal: str(u.focal) || "50% 50%",
         },

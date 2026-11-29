@@ -43,3 +43,32 @@ export function parseVideoLink(raw: string | null | undefined): VideoLink | null
   }
   return null;
 }
+
+/**
+ * Embed URL for a silent, looping, controls-free background video
+ * (autoplay requires mute in every browser).
+ */
+export function backgroundEmbed(link: VideoLink): { src: string; poster?: string } {
+  if (link.provider === "youtube") {
+    const q = new URLSearchParams({
+      autoplay: "1",
+      mute: "1",
+      loop: "1",
+      playlist: link.id, // required for loop on a single video
+      controls: "0",
+      playsinline: "1",
+      rel: "0",
+      modestbranding: "1",
+      disablekb: "1",
+      iv_load_policy: "3",
+      fs: "0",
+    });
+    return {
+      src: `https://www.youtube-nocookie.com/embed/${link.id}?${q}`,
+      poster: `https://i.ytimg.com/vi/${link.id}/maxresdefault.jpg`,
+    };
+  }
+  const u = new URL(link.embedUrl);
+  for (const [k, v] of Object.entries({ background: "1", autoplay: "1", loop: "1", muted: "1", autopause: "0" })) u.searchParams.set(k, v);
+  return { src: u.toString() };
+}
