@@ -53,6 +53,7 @@ export function ProjectDetail({ project, next, finalCta }: { project: Project; n
         lead={on("summary") ? project.summary : undefined}
       />
 
+      {(project.isDemo || on("media")) && (
       <section aria-label="Project media" className="container-x">
         {project.isDemo && (
           <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-accent/40 p-4 text-sm text-fg-2">
@@ -79,8 +80,10 @@ export function ProjectDetail({ project, next, finalCta }: { project: Project; n
         </Reveal>
         )}
       </section>
+      )}
 
-      <section className="section-y">
+      {/* The page heading already ends with generous spacing — no extra gap when the cover is hidden. */}
+      <section className={on("media") ? "pb-[var(--section-y)] pt-14 lg:pt-20" : "pb-[var(--section-y)] pt-0"}>
         {(showAside || blocks.length > 0) && (
         <div className="container-x grid gap-12 lg:grid-cols-12">
           {showAside && (
