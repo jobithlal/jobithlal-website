@@ -7,6 +7,7 @@ export const mainNav: NavItem[] = [
   { label: "Work", href: "/#work", section: "work", match: "/work" },
   { label: "Process", href: "/#process", section: "process" },
   { label: "About", href: "/#about", section: "about", match: "/about" },
+  { label: "Team", href: "/team", match: "/team" },
   { label: "Contact", href: "/#contact", section: "contact", match: "/contact" },
 ];
 
@@ -22,6 +23,7 @@ export const footerNav: NavItem[] = [
   { label: "Services", href: "/#services" },
   { label: "Work", href: "/work" },
   { label: "About", href: "/about" },
+  { label: "Team", href: "/team" },
   blogNavItem,
   { label: "Contact", href: "/contact" },
 ];

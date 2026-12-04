@@ -378,6 +378,7 @@ model MediaAsset {
 
   @@index([type, createdAt])
   @@index([folderId])
+  teamMembers    TeamMember[]      @relation("TeamPhoto")
 }
 
 // ───────────────────────────── Inquiries ─────────────────────────────
@@ -493,4 +494,21 @@ model BlogSettings {
   id        String   @id @default("default")
   data      Json
   updatedAt DateTime @updatedAt
+}
+
+/// Team page members (public /team page).
+model TeamMember {
+  id        String      @id @default(cuid())
+  name      String
+  role      String
+  photoId   String?
+  photo     MediaAsset? @relation("TeamPhoto", fields: [photoId], references: [id], onDelete: SetNull)
+  /// Focal point for cropping the photo, e.g. "50% 30%".
+  focal     String      @default("50% 30%")
+  order     Int         @default(0)
+  visible   Boolean     @default(true)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([order])
 }

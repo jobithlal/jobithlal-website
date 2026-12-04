@@ -48,6 +48,7 @@ export const TAGS = {
   analytics: "content:analytics",
   appearance: "content:appearance",
   blog: "content:blog",
+  team: "content:team",
 } as const;
 
 async function fromDb<T>(label: string, load: () => Promise<T | null>, fallback: T): Promise<T> {
@@ -161,6 +162,25 @@ export async function getHome() {
 export async function getHomeLayout() {
   const b = await getHomeBundle();
   return { visible: b.visible, order: b.order };
+}
+
+// ─────────────────────────── Team ───────────────────────────
+
+export type TeamMember = { id: string; name: string; role: string; photo: Media };
+
+/** Visible team members for the /team page, in the admin's order. */
+export async function getTeam(): Promise<TeamMember[]> {
+  "use cache";
+  cacheTag(TAGS.team);
+  cacheLife("max");
+  return fromDb(
+    "team",
+    async () => {
+      const rows = await db!.teamMember.findMany({ where: { visible: true }, orderBy: { order: "asc" }, include: { photo: true } });
+      return rows.map((m) => ({ id: m.id, name: m.name, role: m.role, photo: media({ image: m.photo, focal: m.focal, alt: m.name }) }));
+    },
+    [],
+  );
 }
 
 // ─────────────────────────── Services ───────────────────────────

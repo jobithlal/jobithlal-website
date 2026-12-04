@@ -258,6 +258,7 @@ export const SEO_PAGES = [
   { path: "/", label: "Home" },
   { path: "/work", label: "Work" },
   { path: "/about", label: "About" },
+  { path: "/team", label: "Team" },
   { path: "/contact", label: "Contact" },
   { path: "/blog", label: "Blog" },
   { path: "/privacy-policy", label: "Privacy Policy" },

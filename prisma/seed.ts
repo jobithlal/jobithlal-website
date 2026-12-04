@@ -150,6 +150,7 @@ async function main() {
   await seedBlog();
   await seedServiceThumbnails();
   await seedHeroVideo();
+  await seedTeam();
   console.log("Seed complete.");
 }
 
@@ -322,6 +323,40 @@ async function seedHeroVideo() {
     },
   });
   console.log("Hero video set.");
+}
+
+/**
+ * Team members with photos shipped in public/team — created once, only while the
+ * team is empty, so edits made in the admin are never overwritten.
+ */
+async function seedTeam() {
+  if ((await db.teamMember.count()) > 0) return;
+  const dir = join(process.cwd(), "public", "team");
+  const people = [
+    { slug: "jobithlal", name: "Jobithlal", role: "Founder | Creative Director" },
+    { slug: "samjithlal", name: "Samjithlal", role: "Sales Head | Marketing Manager" },
+    { slug: "akhilesh-sreedharan", name: "Akhilesh Sreedharan", role: "Business Development Manager | Project Team Lead, Dubai" },
+    { slug: "jishnu-pm", name: "Jishnu PM", role: "Lead Designer" },
+    { slug: "ashmil-ashraf-koroth", name: "Ashmil Ashraf Koroth", role: "Social Media Marketing Coordinator | Client Project Manager | Content Creator" },
+    { slug: "vivek-kumar-v", name: "Vivek Kumar V", role: "Motion Graphic Designer & Video Editor" },
+    { slug: "amrutha", name: "Amrutha", role: "Accounts Manager" },
+  ];
+  for (const [i, p] of people.entries()) {
+    const f = `${p.slug}.webp`;
+    let size = 0;
+    try {
+      size = statSync(join(dir, f)).size;
+    } catch {
+      continue;
+    }
+    const photo = await db.mediaAsset.upsert({
+      where: { storageKey: `static/team/${f}` },
+      update: {},
+      create: { type: "IMAGE", storageKey: `static/team/${f}`, url: `/team/${f}`, filename: f, label: `Team — ${p.name}`, alt: p.name, mimeType: "image/webp", size, width: 800, height: 1200 },
+    });
+    await db.teamMember.create({ data: { name: p.name, role: p.role, photoId: photo.id, order: i } });
+  }
+  console.log("Team members added.");
 }
 
 main()

@@ -14,6 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Sample-layout projects are excluded (they are also noindex).
     ...projects.filter((p) => !p.isDemo).map((p) => ({ url: u(`/work/${p.slug}`), changeFrequency: "monthly" as const, priority: 0.7 })),
     { url: u("/about"), changeFrequency: "monthly", priority: 0.7 },
+    { url: u("/team"), changeFrequency: "monthly", priority: 0.6 },
     // Only published articles are returned by getBlogPosts — drafts never appear here.
     ...(posts.length ? [{ url: u("/blog"), changeFrequency: "weekly" as const, priority: 0.7, lastModified: posts[0].updatedAt }] : []),
     ...posts.map((p) => ({ url: u(`/blog/${p.slug}`), lastModified: p.updatedAt, changeFrequency: "monthly" as const, priority: 0.6 })),
