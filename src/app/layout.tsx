@@ -3,6 +3,7 @@ import "@fontsource-variable/space-grotesk";
 import "@fontsource-variable/inter";
 import "./globals.css";
 import { getSeoSettings, getSiteSettings } from "@/lib/content";
+import { VercelAnalytics } from "@/components/analytics/VercelAnalytics";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [site, seo] = await Promise.all([getSiteSettings(), getSeoSettings()]);
@@ -42,7 +43,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" data-scroll-behavior="smooth">
-      <body>{children}</body>
+      <body>
+        {children}
+        <VercelAnalytics />
+      </body>
     </html>
   );
 }
