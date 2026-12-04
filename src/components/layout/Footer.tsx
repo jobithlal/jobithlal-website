@@ -70,10 +70,16 @@ export function Footer({ site, services, cookieSettings = false }: { site: SiteS
 
       {/* Oversized wordmark */}
       <div aria-hidden className="container-x select-none overflow-hidden">
-        <p className="translate-y-[18%] font-display text-[clamp(4rem,17vw,16rem)] font-bold leading-[0.8] tracking-[-0.05em] text-transparent [-webkit-text-stroke:1px_var(--border)]">
+        {/* One line: the size follows the text length (≈0.52em per character) and the footer's width. */}
+        <div className="[container-type:inline-size]">
+        <p
+          className="translate-y-[18%] whitespace-nowrap font-display font-bold leading-[0.8] tracking-[-0.05em] text-transparent [-webkit-text-stroke:1px_var(--border)]"
+          style={{ fontSize: `min(16rem, calc(100cqw / ${((site.logoText.length + 1) * 0.535).toFixed(2)}))` }}
+        >
           <span className="[-webkit-text-stroke:1px_var(--accent)]">/</span>
           {site.logoText}
         </p>
+        </div>
       </div>
 
       <div className="border-t border-line">
