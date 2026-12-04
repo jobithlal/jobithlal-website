@@ -217,7 +217,7 @@ export function ProjectForm({
         </Card>
         <Card
           title="Videos"
-          description="Add as many videos as you like for this client. Each tile keeps its video's shape — Auto detects YouTube Shorts and uploaded files; set 16:9, 9:16, 1:1 or 4:5 to override. Hide a video to keep it here without showing it."
+          description="Add as many videos as you like for this client. They're shown three per row in equal tiles, using the shape most of the videos have — Auto detects YouTube Shorts and uploaded files; set 16:9, 9:16, 1:1 or 4:5 to override. Hide a video to keep it here without showing it."
         >
           {videos.map((x) => (
             <span key={`${entryKey(x)}-h`}>

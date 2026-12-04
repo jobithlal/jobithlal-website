@@ -3,14 +3,29 @@
 import { useRef, useState } from "react";
 import { Play } from "lucide-react";
 import type { Project } from "@/content/schema";
+import { cn } from "@/lib/utils";
+
+/** The shape most of the videos share — every tile uses it so all tiles are equal. */
+function tileRatio(videos: Project["videos"]): number {
+  const counts = new Map<number, number>();
+  for (const v of videos) {
+    const k = Math.round(v.ratio * 100) / 100;
+    counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  let best = 16 / 9;
+  let n = 0;
+  for (const [k, c] of counts) if (c > n) [best, n] = [k, c];
+  return best;
+}
 
 /**
- * A project's videos — uploaded files or YouTube/Vimeo links — as a compact,
- * justified grid: every tile keeps its own video's shape (16:9, 9:16, 1:1…),
- * tiles in a row share one height, and rows fill the width.
+ * A project's videos — uploaded files or YouTube/Vimeo links — three equal tiles
+ * per row (tablets and up). All tiles share the shape most of the videos have
+ * (16:9, 9:16, 1:1, 4:5); vertical grids are narrower so tiles stay small.
  * Only one plays at a time. Links load their player only when clicked.
  */
 export function ProjectVideos({ videos, title }: { videos: Project["videos"]; title: string }) {
+  const ratio = tileRatio(videos);
   const list = useRef<HTMLUListElement>(null);
   const [activeEmbed, setActiveEmbed] = useState<number | null>(null);
   const pauseFiles = (except?: HTMLVideoElement) =>
@@ -19,17 +34,18 @@ export function ProjectVideos({ videos, title }: { videos: Project["videos"]; ti
     });
 
   return (
-    <ul ref={list} className="flex flex-wrap gap-3 [--row-h:11rem] sm:gap-4 sm:[--row-h:14rem] lg:[--row-h:17rem]">
+    <ul
+      ref={list}
+      className={cn(
+        "grid gap-3 sm:grid-cols-3 sm:gap-4",
+        ratio < 1 ? "max-w-3xl grid-cols-2" : ratio === 1 || ratio < 1.2 ? "max-w-4xl grid-cols-2" : "max-w-5xl grid-cols-1",
+      )}
+    >
       {videos.map((v, i) => {
         const label = v.caption || `${title} — video ${i + 1}`;
-        const r = v.ratio;
+        const r = ratio;
         return (
-          <li
-            key={i}
-            className="min-w-0"
-            // Grow in proportion to the ratio so a row keeps one height; cap growth so tiles stay small.
-            style={{ flexGrow: r, flexBasis: `calc(var(--row-h) * ${r})`, maxWidth: `min(100%, calc(var(--row-h) * ${r} * 1.7))` }}
-          >
+          <li key={i} className="min-w-0">
             <figure>
               <div className="relative overflow-hidden rounded-[var(--radius-card)] border border-line bg-black" style={{ aspectRatio: r }}>
                 {v.media?.videoUrl ? (
@@ -84,8 +100,6 @@ export function ProjectVideos({ videos, title }: { videos: Project["videos"]; ti
           </li>
         );
       })}
-      {/* Absorbs leftover space so a short last row keeps its tiles small. */}
-      <li aria-hidden className="h-0 grow-[999] basis-0" />
     </ul>
   );
 }
