@@ -20,8 +20,8 @@ function tileRatio(videos: Project["videos"]): number {
 }
 
 /**
- * A project's videos — uploaded files or YouTube/Vimeo links — four equal tiles
- * per row on desktop (three on tablets). All tiles share the shape most of the videos have
+ * A project's videos — uploaded files or YouTube/Vimeo links — equal tiles — four per row
+ * on desktop (six for vertical videos). All tiles share the shape most of the videos have
  * (16:9, 9:16, 1:1, 4:5); vertical grids are narrower so tiles stay small.
  * Only one plays at a time. Links load their player only when clicked.
  */
@@ -38,8 +38,13 @@ export function ProjectVideos({ videos, title }: { videos: Project["videos"]; ti
     <ul
       ref={list}
       className={cn(
-        "grid gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4",
-        ratio < 1 ? "max-w-4xl grid-cols-2" : ratio < 1.2 ? "max-w-5xl grid-cols-2" : "grid-cols-1",
+        "grid gap-3 sm:gap-4",
+        // Vertical (9:16, 4:5) — 6 per row on desktop, 4 on tablets, 2 on phones.
+        ratio < 1
+          ? "grid-cols-2 sm:grid-cols-4 lg:grid-cols-6"
+          : ratio < 1.2
+            ? "max-w-5xl grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"
+            : "grid-cols-1 sm:grid-cols-3 lg:grid-cols-4",
       )}
     >
       {videos.map((v, i) => {
