@@ -83,7 +83,7 @@ export function Footer({ site, services, cookieSettings = false }: { site: SiteS
       </div>
 
       <div className="border-t border-line">
-        <div className="container-x flex items-center justify-between gap-3 whitespace-nowrap py-5 text-[0.7rem] text-muted min-[360px]:text-xs sm:gap-4 sm:py-6">
+        <div className="container-x flex flex-wrap items-center justify-between gap-x-3 gap-y-3 whitespace-nowrap py-5 text-[0.7rem] text-muted min-[360px]:flex-nowrap min-[360px]:text-xs sm:gap-4 sm:py-6">
           <p>
             © <CopyrightYear /> {site.name}<span className="hidden sm:inline">. All rights reserved.</span>
           </p>
