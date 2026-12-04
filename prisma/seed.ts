@@ -149,6 +149,7 @@ async function main() {
 
   await seedBlog();
   await seedServiceThumbnails();
+  await seedHeroVideo();
   console.log("Seed complete.");
 }
 
@@ -255,6 +256,72 @@ async function seedServiceThumbnails() {
     await db.service.update({ where: { id: service.id }, data: { imageId: asset.id } });
     console.log(`Service thumbnail set: ${slug}`);
   }
+}
+
+/**
+ * Hero background video shipped in public/hero. Added to the media library once
+ * (keyed by storageKey) and attached to the live hero that first time only —
+ * later changes made in the admin are never overwritten.
+ */
+async function seedHeroVideo() {
+  const dir = join(process.cwd(), "public", "hero");
+  const files = [
+    { f: "portfolio.mp4", type: "VIDEO" as const, mime: "video/mp4", w: 900, h: 1200, label: "Hero video — portfolio reel" },
+    { f: "portfolio-mobile.mp4", type: "VIDEO" as const, mime: "video/mp4", w: 600, h: 800, label: "Hero video — portfolio reel (phones)" },
+    { f: "portfolio-poster.webp", type: "IMAGE" as const, mime: "image/webp", w: 900, h: 1200, label: "Hero video poster" },
+  ];
+  try {
+    statSync(join(dir, files[0].f));
+  } catch {
+    return;
+  }
+  if (await db.mediaAsset.findUnique({ where: { storageKey: `static/hero/${files[0].f}` } })) return;
+
+  for (const x of files) {
+    await db.mediaAsset.upsert({
+      where: { storageKey: `static/hero/${x.f}` },
+      update: {},
+      create: {
+        type: x.type,
+        storageKey: `static/hero/${x.f}`,
+        url: `/hero/${x.f}`,
+        filename: x.f,
+        label: x.label,
+        alt: "Showreel of recent work",
+        mimeType: x.mime,
+        size: statSync(join(dir, x.f)).size,
+        width: x.w,
+        height: x.h,
+      },
+    });
+  }
+
+  const section = await db.pageSection.findFirst({ where: { key: "hero", page: { slug: "home" } } });
+  if (!section) return;
+  const apply = (data: unknown) => {
+    const d = (data ?? {}) as Record<string, unknown>;
+    const media = (d.media ?? {}) as Record<string, unknown>;
+    return {
+      ...d,
+      autoplay: true,
+      loop: true,
+      media: {
+        ...media,
+        videoUrl: "/hero/portfolio.mp4",
+        mobileVideoUrl: "/hero/portfolio-mobile.mp4",
+        imageUrl: media.imageUrl || "/hero/portfolio-poster.webp",
+        alt: media.alt || "Showreel of recent work",
+      },
+    };
+  };
+  await db.pageSection.update({
+    where: { id: section.id },
+    data: {
+      publishedData: apply(section.publishedData) as never,
+      ...(section.draftData ? { draftData: apply(section.draftData) as never } : {}),
+    },
+  });
+  console.log("Hero video set.");
 }
 
 main()

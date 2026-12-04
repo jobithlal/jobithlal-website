@@ -53,15 +53,16 @@ export function MediaFrame({
     return () => mq.removeEventListener("change", update);
   }, []);
 
+  const videoSrc = (isMobile && media.mobileVideoUrl) || media.videoUrl;
+
   useEffect(() => {
     const el = videoRef.current;
     if (!el) return;
     const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.15 });
     io.observe(el);
     return () => io.disconnect();
-  }, []);
-
-  const videoSrc = (isMobile && media.mobileVideoUrl) || media.videoUrl;
+    // The <video> is re-created when its source changes (key={videoSrc}) — watch the new one.
+  }, [videoSrc]);
   const link = !videoSrc ? parseVideoLink(media.externalVideoUrl) : null;
   const embed = link ? backgroundEmbed(link) : null;
   const uploadedPoster = (isMobile && media.mobileImageUrl) || media.imageUrl;
@@ -87,7 +88,8 @@ export function MediaFrame({
     if (!v) return;
     if (shouldPlay) v.play().catch(() => {});
     else v.pause();
-  }, [shouldPlay]);
+    // Re-run when the source switches (e.g. to the phone version just after load) — a new source resets playback.
+  }, [shouldPlay, videoSrc]);
 
   const objectPosition = media.focal;
 
