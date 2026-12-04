@@ -120,18 +120,20 @@ export function CleanEmbed({
         else if (ps === 0) setState("ended");
       } else {
         if (d.event === "ready") {
-          for (const ev of ["play", "pause", "ended", "timeupdate"])
+          // Vimeo answers with legacy names too: playProgress (= timeupdate), finish (= ended).
+          for (const ev of ["play", "pause", "ended", "finish", "timeupdate", "playProgress"])
             frame.current?.contentWindow?.postMessage(JSON.stringify({ method: "addEventListener", value: ev }), "https://player.vimeo.com");
           return;
         }
         const data = (d.data ?? {}) as Record<string, number>;
-        if (d.event === "timeupdate") {
+        const progress = d.event === "timeupdate" || d.event === "playProgress";
+        if (progress) {
           setTime(data.seconds ?? 0);
           if (data.duration) setDuration(data.duration);
         }
-        if (d.event === "play" || (d.event === "timeupdate" && (data.seconds ?? 0) > 0)) setState((s) => (s === "ended" ? s : "playing"));
+        if (d.event === "play" || (progress && (data.seconds ?? 0) > 0)) setState((s) => (s === "ended" || s === "paused" ? (d.event === "play" ? "playing" : s) : "playing"));
         if (d.event === "pause") setState("paused");
-        if (d.event === "ended") setState("ended");
+        if (d.event === "ended" || d.event === "finish") setState("ended");
       }
     };
     window.addEventListener("message", onMsg);
