@@ -5,6 +5,7 @@ import { MaskLines, Reveal } from "@/components/ui/Reveal";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { getServiceOptions } from "@/lib/content";
 import { formatPhone, whatsappLink } from "@/lib/utils";
+import { shown } from "@/content/visibility";
 
 export function ContactDetails({ site }: { site: SiteSettings }) {
   const items = [
@@ -44,31 +45,50 @@ export function ContactDetails({ site }: { site: SiteSettings }) {
   );
 }
 
-export async function Contact({ content, site, headingLevel = "h2" }: { content: HomeContent["contact"]; site: SiteSettings; headingLevel?: "h1" | "h2" }) {
+export async function Contact({
+  content,
+  site,
+  headingLevel = "h2",
+  respectHidden = true,
+}: {
+  content: HomeContent["contact"];
+  site: SiteSettings;
+  headingLevel?: "h1" | "h2";
+  /** The dedicated /contact page always shows everything. */
+  respectHidden?: boolean;
+}) {
   const H = headingLevel;
+  const on = (k: string) => !respectHidden || shown(content.hidden, k);
+  const showForm = on("form");
   const serviceOptions = await getServiceOptions();
   return (
     <section id="contact" aria-labelledby="contact-heading" className="section-y relative">
       <div className="container-x grid gap-14 lg:grid-cols-12 lg:gap-16">
-        <div className="lg:col-span-5">
+        <div className={showForm ? "lg:col-span-5" : "lg:col-span-8"}>
           <Reveal>
             <Eyebrow>Contact</Eyebrow>
           </Reveal>
           <H id="contact-heading" className="display-lg mt-6">
             <MaskLines lines={[content.heading]} accentText={content.accent} />
           </H>
-          <Reveal delay={0.15}>
-            <p className="lead mt-6 max-w-md">{content.description}</p>
-          </Reveal>
-          <Reveal delay={0.25} className="mt-10">
-            <ContactDetails site={site} />
-          </Reveal>
+          {on("description") && (
+            <Reveal delay={0.15}>
+              <p className="lead mt-6 max-w-md">{content.description}</p>
+            </Reveal>
+          )}
+          {on("details") && (
+            <Reveal delay={0.25} className="mt-10">
+              <ContactDetails site={site} />
+            </Reveal>
+          )}
         </div>
+        {showForm && (
         <Reveal delay={0.1} className="lg:col-span-7">
           <div className="rounded-[calc(var(--radius-card)+6px)] border border-line bg-card/40 p-5 sm:p-8 lg:p-10">
             <ContactForm serviceOptions={serviceOptions} />
           </div>
         </Reveal>
+        )}
       </div>
     </section>
   );

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { heroSchema, homeSchema, tickerSchema } from "@/content/schema";
+import { HOME_PARTS, parseHiddenParts } from "@/content/visibility";
 
 /** Turns flat form keys like "values.0.title" into nested objects/arrays. */
 export function unflatten(flat: Record<string, string | string[]>) {
@@ -47,6 +48,7 @@ export const SECTION_LABELS: Record<string, string> = {
 /** Build + validate one section's JSON from its submitted form. */
 export function buildSection(key: string, flat: Record<string, string | string[]>) {
   const u = unflatten(flat) as Record<string, unknown>;
+  const hidden = parseHiddenParts(u.hiddenParts, HOME_PARTS[key] ?? []);
   const cta = (o: unknown) => ({ label: str((o as Record<string, unknown>)?.label), href: str((o as Record<string, unknown>)?.href) });
   switch (key) {
     case "hero":
@@ -71,6 +73,7 @@ export function buildSection(key: string, flat: Record<string, string | string[]
         muted: true, // autoplaying video must be muted for browsers and accessibility
         mediaOpacity: num(u.mediaOpacity, 85) / 100,
         overlayStrength: num(u.overlayStrength, 85) / 100,
+        hidden,
       });
     case "ticker":
       return tickerSchema.parse({
@@ -81,7 +84,7 @@ export function buildSection(key: string, flat: Record<string, string | string[]
       });
     case "services":
     case "work":
-      return homeSchema.shape[key].parse({ eyebrow: str(u.eyebrow), heading: str(u.heading), description: str(u.description) });
+      return homeSchema.shape[key].parse({ eyebrow: str(u.eyebrow), heading: str(u.heading), description: str(u.description), hidden });
     case "difference":
       return homeSchema.shape.difference.parse({
         eyebrow: str(u.eyebrow),
@@ -91,14 +94,15 @@ export function buildSection(key: string, flat: Record<string, string | string[]
         portrait: { imageUrl: url(u.portraitUrl), alt: str(u.portraitAlt), focal: str(u.portraitFocal) || "50% 30%" },
         values: list(u.values).map((v) => {
           const o = v as Record<string, unknown>;
-          return { title: str(o.title), text: str(o.text), icon: str(o.icon) };
+          return { title: str(o.title), text: str(o.text), icon: str(o.icon), hidden: bool(o.hidden) };
         }),
         stats: list(u.stats)
           .map((v) => {
             const o = v as Record<string, unknown>;
-            return { value: str(o.value), label: str(o.label), verified: bool(o.verified) };
+            return { value: str(o.value), label: str(o.label), verified: bool(o.verified), hidden: bool(o.hidden) };
           })
           .filter((s) => s.value || s.label),
+        hidden,
       });
     case "process":
       return homeSchema.shape.process.parse({
@@ -106,13 +110,14 @@ export function buildSection(key: string, flat: Record<string, string | string[]
         heading: str(u.heading),
         steps: list(u.steps).map((v) => {
           const o = v as Record<string, unknown>;
-          return { title: str(o.title), text: str(o.text), icon: str(o.icon) };
+          return { title: str(o.title), text: str(o.text), icon: str(o.icon), hidden: bool(o.hidden) };
         }),
+        hidden,
       });
     case "finalCta":
-      return homeSchema.shape.finalCta.parse({ heading: str(u.heading), lead: str(u.lead), body: str(u.body), cta: cta(u.cta) });
+      return homeSchema.shape.finalCta.parse({ heading: str(u.heading), lead: str(u.lead), body: str(u.body), cta: cta(u.cta), hidden });
     case "contact":
-      return homeSchema.shape.contact.parse({ heading: str(u.heading), accent: str(u.accent), description: str(u.description) });
+      return homeSchema.shape.contact.parse({ heading: str(u.heading), accent: str(u.accent), description: str(u.description), hidden });
     default:
       throw new z.ZodError([{ code: "custom", path: ["key"], message: "Unknown section", input: key }]);
   }

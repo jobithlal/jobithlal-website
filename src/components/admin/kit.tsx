@@ -12,7 +12,7 @@ import {
   useTransition,
   type ReactNode,
 } from "react";
-import { CheckCircle2, AlertTriangle, Loader2, X } from "lucide-react";
+import { CheckCircle2, AlertTriangle, Eye, EyeOff, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/lib/admin/action";
 
@@ -367,6 +367,91 @@ export function ConfirmButton({
           </Btn>
         </div>
       </dialog>
+    </>
+  );
+}
+
+/* ───────────────────────── Show / hide controls ───────────────────────── */
+
+/**
+ * "Show on the website" chips for the parts of a page or section.
+ * Submits the hidden keys as JSON in `name` (default "hiddenParts").
+ */
+export function PartToggles({
+  parts,
+  defaultHidden = [],
+  name = "hiddenParts",
+  title = "Show on the website",
+}: {
+  parts: { key: string; label: string }[];
+  defaultHidden?: string[];
+  name?: string;
+  title?: string;
+}) {
+  const [hidden, setHidden] = useState<string[]>(defaultHidden.filter((k) => parts.some((p) => p.key === k)));
+  const toggle = (k: string) => setHidden((h) => (h.includes(k) ? h.filter((x) => x !== k) : [...h, k]));
+  return (
+    <fieldset className="rounded-xl border border-line p-4">
+      <input type="hidden" name={name} value={JSON.stringify(hidden)} />
+      <legend className="px-1 text-sm font-semibold">{title}</legend>
+      <p className="mb-3 text-xs text-muted">
+        Click a part to hide or show it. Hidden parts keep their content here, ready to switch back on.
+        {hidden.length > 0 && <span className="ml-1 text-fg-2">{hidden.length} hidden.</span>}
+      </p>
+      <ul className="flex flex-wrap gap-2">
+        {parts.map((p) => {
+          const on = !hidden.includes(p.key);
+          return (
+            <li key={p.key}>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={on}
+                onClick={() => toggle(p.key)}
+                className={cn(
+                  "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+                  on ? "border-accent/60 bg-accent/10 text-fg" : "border-dashed border-line text-muted line-through decoration-muted/60",
+                )}
+              >
+                {on ? <Eye className="size-3.5 text-accent-fg" aria-hidden /> : <EyeOff className="size-3.5" aria-hidden />}
+                {p.label}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </fieldset>
+  );
+}
+
+/** Eye switch for one list item. Controlled — pair it with a hidden input in the item row. */
+export function EyeToggle({ hidden, onChange, label }: { hidden: boolean; onChange: (hidden: boolean) => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={!hidden}
+      aria-label={`${hidden ? "Show" : "Hide"} ${label} on the website`}
+      title={hidden ? "Hidden on the website — click to show" : "Shown on the website — click to hide"}
+      onClick={() => onChange(!hidden)}
+      className={cn(
+        "inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs transition-colors",
+        hidden ? "border-dashed border-line text-muted" : "border-line text-fg-2 hover:text-fg",
+      )}
+    >
+      {hidden ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+      <span className="hidden sm:inline">{hidden ? "Hidden" : "Shown"}</span>
+    </button>
+  );
+}
+
+/** Uncontrolled item switch that submits "true"/"false" in `name`. */
+export function ItemVisibility({ name, defaultHidden = false, label }: { name: string; defaultHidden?: boolean; label: string }) {
+  const [hidden, setHidden] = useState(defaultHidden);
+  return (
+    <>
+      <input type="hidden" name={name} value={hidden ? "true" : "false"} />
+      <EyeToggle hidden={hidden} onChange={setHidden} label={label} />
     </>
   );
 }

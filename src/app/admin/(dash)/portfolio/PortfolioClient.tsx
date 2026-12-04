@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, Film, Plus, Star, X } from "lucide-react";
 import { deleteProject, moveProject, saveProject, toggleFeatured } from "@/app/admin/actions/portfolio";
-import { Btn, Card, ConfirmButton, Input, Select, Textarea, Toggle, useActionForm, useToast } from "@/components/admin/kit";
+import { Btn, Card, ConfirmButton, EyeToggle, Input, PartToggles, Select, Textarea, Toggle, useActionForm, useToast } from "@/components/admin/kit";
+import { PROJECT_PARTS } from "@/content/visibility";
 import { MediaField, MediaPickerButton, type PickedMedia } from "@/components/admin/MediaPicker";
 import { parseVideoLink } from "@/lib/video-embed";
 
@@ -61,18 +62,28 @@ export type ProjectFormValues = {
   seoTitle: string;
   seoDescription: string;
   ogImage: PickedMedia;
-  gallery: NonNullable<PickedMedia>[];
+  gallery: (NonNullable<PickedMedia> & { hidden?: boolean })[];
   videos: VideoEntry[];
   videoShape: string;
+  hiddenParts: string[];
   status: "DRAFT" | "PUBLISHED";
   isDemo: boolean;
   publicSlug: string | null;
 };
 
 /** A project video: an uploaded file or a YouTube/Vimeo link. */
-export type VideoEntry =
+export type VideoEntry = (
   | { kind: "file"; media: NonNullable<PickedMedia>; caption: string }
-  | { kind: "link"; url: string; thumb: string | null; caption: string };
+  | { kind: "link"; url: string; thumb: string | null; caption: string }
+) & { aspect?: string; hidden?: boolean };
+
+const ASPECT_OPTIONS = [
+  { value: "auto", label: "Auto" },
+  { value: "16:9", label: "16:9" },
+  { value: "9:16", label: "9:16" },
+  { value: "1:1", label: "1:1" },
+  { value: "4:5", label: "4:5" },
+];
 const entryKey = (x: VideoEntry) => (x.kind === "file" ? x.media.id : x.url);
 
 export function ProjectForm({
@@ -97,7 +108,7 @@ export function ProjectForm({
     if (!parsed) return setLinkError("Paste a YouTube or Vimeo video link, e.g. https://youtu.be/… or https://vimeo.com/…");
     const url = linkInput.trim();
     if (videos.some((x) => x.kind === "link" && parseVideoLink(x.url)?.embedUrl === parsed.embedUrl)) return setLinkError("That video is already in the list.");
-    setVideos((a) => [...a, { kind: "link", url, thumb: parsed.thumbnailUrl ?? null, caption: "" }]);
+    setVideos((a) => [...a, { kind: "link", url, thumb: parsed.thumbnailUrl ?? null, caption: "", aspect: "auto", hidden: false }]);
     setLinkInput("");
     setLinkError(null);
   };
@@ -114,6 +125,7 @@ export function ProjectForm({
     },
   });
   const e = errors;
+  const patchVideo = (i: number, p: Partial<VideoEntry>) => setVideos((a) => a.map((y, j) => (j === i ? ({ ...y, ...p } as VideoEntry) : y)));
 
   return (
     <form {...formProps} className="grid gap-6 lg:grid-cols-3">
@@ -134,6 +146,9 @@ export function ProjectForm({
               <Toggle label="Hide the client name on the website" name="hideClient" defaultChecked={v.hideClient} hint="For confidential projects." />
             </div>
           </div>
+        </Card>
+        <Card title="Show / hide on the project page">
+          <PartToggles parts={PROJECT_PARTS} defaultHidden={v.hiddenParts} />
         </Card>
         <Card title="Story">
           <div className="space-y-4">
@@ -162,13 +177,19 @@ export function ProjectForm({
           <div className="mt-6">
             <p className="mb-2 text-sm font-medium text-fg-2">Image gallery</p>
             {gallery.map((g, i) => (
-              <input key={`${g.id}-${i}`} type="hidden" name="gallery" value={g.id} />
+              <span key={`${g.id}-${i}`}>
+                <input type="hidden" name="gallery" value={g.id} />
+                {g.hidden && <input type="hidden" name="galleryHidden" value={g.id} />}
+              </span>
             ))}
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {gallery.map((g, i) => (
-                <li key={g.id} className="group relative aspect-square overflow-hidden rounded-lg border border-line bg-bg-2">
+                <li key={g.id} className={`group relative aspect-square overflow-hidden rounded-lg border bg-bg-2 ${g.hidden ? "border-dashed border-line" : "border-line"}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail */}
-                  {(g.type === "IMAGE" || g.posterUrl) && <img src={g.type === "IMAGE" ? g.url : g.posterUrl!} alt="" className="h-full w-full object-cover" />}
+                  {(g.type === "IMAGE" || g.posterUrl) && <img src={g.type === "IMAGE" ? g.url : g.posterUrl!} alt="" className={`h-full w-full object-cover ${g.hidden ? "opacity-30 grayscale" : ""}`} />}
+                  <div className="absolute right-1 top-1 [&>button]:h-7 [&>button]:bg-black/70">
+                    <EyeToggle hidden={!!g.hidden} label={`gallery image ${i + 1}`} onChange={(h) => setGallery((a) => a.map((x) => (x.id === g.id ? { ...x, hidden: h } : x)))} />
+                  </div>
                   <div className="absolute inset-x-1 bottom-1 flex justify-between">
                     <button type="button" aria-label="Move earlier" disabled={i === 0} onClick={() => setGallery((a) => { const b = [...a]; [b[i - 1], b[i]] = [b[i], b[i - 1]]; return b; })} className="grid size-7 place-items-center rounded bg-black/70 disabled:opacity-30">
                       <ArrowUp className="size-3.5 -rotate-90" />
@@ -196,19 +217,21 @@ export function ProjectForm({
         </Card>
         <Card
           title="Videos"
-          description="Add as many videos as you like for this client. They're shown three per row on the project page, each with a play button."
+          description="Add as many videos as you like for this client. Each tile keeps its video's shape — Auto detects YouTube Shorts and uploaded files; set 16:9, 9:16, 1:1 or 4:5 to override. Hide a video to keep it here without showing it."
         >
           {videos.map((x) => (
             <span key={`${entryKey(x)}-h`}>
               {/* Uploaded files submit their id; links submit the URL. */}
               <input type="hidden" name="videoItem" value={x.kind === "file" ? x.media.id : x.url} />
               <input type="hidden" name="videoCaption" value={x.caption} />
+              <input type="hidden" name="videoAspect" value={x.aspect ?? "auto"} />
+              <input type="hidden" name="videoHidden" value={x.hidden ? "true" : "false"} />
             </span>
           ))}
           {videos.length > 0 && (
             <ul className="mb-4 space-y-2">
               {videos.map((x, i) => (
-                <li key={entryKey(x)} className="flex items-center gap-3 rounded-lg border border-line bg-bg-2 p-2">
+                <li key={entryKey(x)} className={`flex flex-wrap items-center gap-3 rounded-lg border bg-bg-2 p-2 sm:flex-nowrap ${x.hidden ? "border-dashed border-line opacity-60" : "border-line"}`}>
                   <span className="w-6 shrink-0 text-center text-xs text-muted">{i + 1}</span>
                   <div className="relative size-14 shrink-0 overflow-hidden rounded-md bg-black">
                     {(() => {
@@ -224,12 +247,26 @@ export function ProjectForm({
                   </div>
                   <input
                     value={x.caption}
-                    onChange={(ev) => setVideos((a) => a.map((y, j) => (j === i ? { ...y, caption: ev.target.value } : y)))}
+                    onChange={(ev) => patchVideo(i, { caption: ev.target.value })}
                     maxLength={200}
                     placeholder={x.kind === "file" ? x.media.alt || x.media.url.split("/").pop() || "Caption (optional)" : `Caption (optional) — ${x.url.replace(/^https?:\/\/(www\.)?/, "")}`}
                     aria-label={`Caption for video ${i + 1}`}
                     className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-bg px-3 text-sm"
                   />
+                  <select
+                    value={x.aspect ?? "auto"}
+                    onChange={(ev) => patchVideo(i, { aspect: ev.target.value })}
+                    aria-label={`Shape of video ${i + 1}`}
+                    title="Tile shape on the project page"
+                    className="h-9 shrink-0 rounded-lg border border-line bg-bg px-2 text-sm"
+                  >
+                    {ASPECT_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                  <EyeToggle hidden={!!x.hidden} label={`video ${i + 1}`} onChange={(h) => patchVideo(i, { hidden: h })} />
                   <div className="flex shrink-0 gap-1">
                     <Btn type="button" variant="ghost" className="h-8 px-2" aria-label="Move up" disabled={i === 0} onClick={() => moveVideo(i, -1)}>
                       <ArrowUp className="size-4" />
@@ -254,26 +291,14 @@ export function ProjectForm({
               onPickMany={(ms) =>
                 setVideos((a) => [
                   ...a,
-                  ...ms.filter((m) => !a.some((x) => x.kind === "file" && x.media.id === m.id)).map((m): VideoEntry => ({ kind: "file", media: m, caption: "" })),
+                  ...ms.filter((m) => !a.some((x) => x.kind === "file" && x.media.id === m.id)).map((m): VideoEntry => ({ kind: "file", media: m, caption: "", aspect: "auto", hidden: false })),
                 ])
               }
               className="inline-flex h-11 items-center gap-2 rounded-full border-2 border-dashed border-line px-5 text-sm font-semibold text-fg-2 hover:border-accent hover:text-accent disabled:opacity-50"
             >
               <Plus className="size-4" aria-hidden /> Upload or choose videos
             </MediaPickerButton>
-            <div className="w-56">
-              <Select
-                label="Video shape"
-                name="videoShape"
-                defaultValue={v.videoShape}
-                options={[
-                  { value: "auto", label: "Automatic (from first video)" },
-                  { value: "portrait", label: "Vertical 9:16 (Reels)" },
-                  { value: "square", label: "Square 1:1" },
-                  { value: "landscape", label: "Landscape 16:9" },
-                ]}
-              />
-            </div>
+            <input type="hidden" name="videoShape" value={v.videoShape} />
           </div>
           <div className="mt-4">
             <label htmlFor="video-link" className="mb-1.5 block text-sm font-medium text-fg-2">

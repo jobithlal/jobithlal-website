@@ -24,6 +24,7 @@ function starterService(title: string) {
   };
 }
 import { fieldErrorsFrom, unflatten } from "@/lib/admin/sections";
+import { SERVICE_PAGE_PARTS, parseHiddenParts } from "@/content/visibility";
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const rows = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
@@ -41,9 +42,10 @@ export async function saveService(slug: string, fd: FormData): Promise<ActionRes
       accent: str(u.accent),
       subheading: str(u.subheading),
       intro: str(u.intro),
-      features: rows(u.features).map((r) => ({ title: str(r.title), text: str(r.text) })).filter((r) => r.title),
-      process: rows(u.process).map((r) => ({ title: str(r.title), text: str(r.text) })).filter((r) => r.title),
-      faqs: rows(u.faqs).map((r) => ({ q: str(r.q), a: str(r.a) })).filter((r) => r.q),
+      features: rows(u.features).map((r) => ({ title: str(r.title), text: str(r.text), hidden: r.hidden === "true" })).filter((r) => r.title),
+      process: rows(u.process).map((r) => ({ title: str(r.title), text: str(r.text), hidden: r.hidden === "true" })).filter((r) => r.title),
+      faqs: rows(u.faqs).map((r) => ({ q: str(r.q), a: str(r.a), hidden: r.hidden === "true" })).filter((r) => r.q),
+      hidden: parseHiddenParts(u.hiddenParts, SERVICE_PAGE_PARTS),
     };
     const candidate = {
       slug,

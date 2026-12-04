@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { discardDraft, saveSection } from "@/app/admin/actions/content";
-import { Btn, Card, ConfirmButton, Input, Select, Textarea, Toggle, useActionForm, useToast } from "@/components/admin/kit";
+import { Btn, Card, ConfirmButton, EyeToggle, Input, ItemVisibility, PartToggles, Select, Textarea, Toggle, useActionForm, useToast } from "@/components/admin/kit";
+import { HOME_PARTS } from "@/content/visibility";
 import { MediaField, type PickedMedia } from "@/components/admin/MediaPicker";
 
 type D = Record<string, unknown>;
@@ -145,6 +146,9 @@ export function SectionForm({
             <div className="grid gap-4 sm:grid-cols-2">
               {[0, 1, 2, 3].map((i) => (
                 <div key={i} className="space-y-3 rounded-lg bg-bg-2 p-3">
+                  <div className="flex justify-end">
+                    <ItemVisibility name={`values.${i}.hidden`} defaultHidden={values[i]?.hidden === true} label={`value ${i + 1}`} />
+                  </div>
                   <Input label={`Title ${i + 1}`} name={`values.${i}.title`} defaultValue={s(values[i]?.title)} errors={err(`values.${i}.title`)} />
                   <Textarea label="Text" name={`values.${i}.text`} rows={2} defaultValue={s(values[i]?.text)} errors={err(`values.${i}.text`)} />
                   <Select label="Icon" name={`values.${i}.icon`} defaultValue={s(values[i]?.icon) || "target"} options={VALUE_ICONS} />
@@ -201,6 +205,11 @@ export function SectionForm({
   return (
     <form {...formProps} className="grid gap-6 lg:grid-cols-3">
       <fieldset disabled={!canEdit} className="min-w-0 space-y-6 lg:col-span-2">
+        {HOME_PARTS[sectionKey] && (
+          <Card title="Show / hide parts of this section">
+            <PartToggles parts={HOME_PARTS[sectionKey]} defaultHidden={Array.isArray(data.hidden) ? (data.hidden as unknown as string[]) : []} />
+          </Card>
+        )}
         {fields}
       </fieldset>
       <div>
@@ -248,13 +257,14 @@ export function SectionForm({
 }
 
 function StatsEditor({ initial }: { initial: D[] }) {
-  const [rows, setRows] = useState(() => initial.map((r) => ({ value: s(r.value), label: s(r.label), verified: Boolean(r.verified) })));
+  const [rows, setRows] = useState(() => initial.map((r) => ({ value: s(r.value), label: s(r.label), verified: Boolean(r.verified), hidden: r.hidden === true })));
   const edit = (i: number, k: "value" | "label", v: string) => setRows((a) => a.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
   return (
     <Card title="Statistics" description="Only statistics marked as verified are shown. Never add figures you can't back up.">
       <div className="space-y-3">
         {rows.map((r, i) => (
-          <div key={i} className="grid items-end gap-3 rounded-lg bg-bg-2 p-3 sm:grid-cols-[8rem_1fr_auto_auto]">
+          <div key={i} className="grid items-end gap-3 rounded-lg bg-bg-2 p-3 sm:grid-cols-[8rem_1fr_auto_auto_auto]">
+            <input type="hidden" name={`stats.${i}.hidden`} value={r.hidden ? "true" : "false"} />
             <Input label="Value" name={`stats.${i}.value`} value={r.value} onChange={(e) => edit(i, "value", e.target.value)} placeholder="16+" />
             <Input label="Label" name={`stats.${i}.label`} value={r.label} onChange={(e) => edit(i, "label", e.target.value)} />
             <label className="flex h-10 items-center gap-2 text-sm">
@@ -267,13 +277,16 @@ function StatsEditor({ initial }: { initial: D[] }) {
               />
               Verified
             </label>
+            <div className="flex h-10 items-center">
+              <EyeToggle hidden={r.hidden} label={`statistic ${i + 1}`} onChange={(h) => setRows((a) => a.map((x, j) => (j === i ? { ...x, hidden: h } : x)))} />
+            </div>
             <Btn type="button" variant="ghost" className="h-10 px-2" aria-label={`Remove statistic ${i + 1}`} onClick={() => setRows((a) => a.filter((_, k) => k !== i))}>
               <Trash2 className="size-4" />
             </Btn>
           </div>
         ))}
         {rows.length < 6 && (
-          <Btn type="button" onClick={() => setRows((a) => [...a, { value: "", label: "", verified: false }])}>
+          <Btn type="button" onClick={() => setRows((a) => [...a, { value: "", label: "", verified: false, hidden: false }])}>
             <Plus className="size-4" aria-hidden /> Add statistic
           </Btn>
         )}
@@ -284,7 +297,7 @@ function StatsEditor({ initial }: { initial: D[] }) {
 
 function StepsEditor({ initial, errors }: { initial: D[]; errors: Record<string, string[] | undefined> }) {
   // Controlled rows so typed text survives reordering.
-  const [rows, setRows] = useState(() => initial.map((r) => ({ title: s(r.title), text: s(r.text), icon: s(r.icon) || "message" })));
+  const [rows, setRows] = useState(() => initial.map((r) => ({ title: s(r.title), text: s(r.text), icon: s(r.icon) || "message", hidden: r.hidden === true })));
   const edit = (i: number, k: "title" | "text" | "icon", v: string) => setRows((a) => a.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
   const move = (i: number, d: -1 | 1) =>
     setRows((a) => {
@@ -296,10 +309,12 @@ function StepsEditor({ initial, errors }: { initial: D[]; errors: Record<string,
     <Card title="Steps">
       <ol className="space-y-3">
         {rows.map((r, i) => (
-          <li key={i} className="space-y-3 rounded-lg bg-bg-2 p-3">
+          <li key={i} className={`space-y-3 rounded-lg bg-bg-2 p-3 ${r.hidden ? "opacity-60" : ""}`}>
+            <input type="hidden" name={`steps.${i}.hidden`} value={r.hidden ? "true" : "false"} />
             <div className="flex items-center justify-between">
               <span className="font-display text-sm font-bold text-accent">{String(i + 1).padStart(2, "0")}</span>
               <span className="flex gap-1">
+                <EyeToggle hidden={r.hidden} label={`step ${i + 1}`} onChange={(h) => setRows((a) => a.map((x, j) => (j === i ? { ...x, hidden: h } : x)))} />
                 <Btn type="button" variant="ghost" className="h-8 px-2" aria-label={`Move step ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}>
                   <ArrowUp className="size-4" />
                 </Btn>

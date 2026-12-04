@@ -1,8 +1,10 @@
 import type { HomeContent } from "@/content/schema";
 import { MaskLines, Reveal } from "@/components/ui/Reveal";
 import { ButtonLink } from "@/components/ui/Button";
+import { shown } from "@/content/visibility";
 
 export function FinalCta({ content }: { content: HomeContent["finalCta"] }) {
+  const on = (k: string) => shown(content.hidden, k);
   return (
     <section aria-labelledby="cta-heading" className="px-3 py-6 sm:px-5">
       <Reveal y={40}>
@@ -17,13 +19,15 @@ export function FinalCta({ content }: { content: HomeContent["finalCta"] }) {
               <MaskLines lines={content.heading.split(/(?<=are) /)} />
             </h2>
             <div className="lg:col-span-5">
-              <p className="font-display text-xl font-bold leading-snug">{content.lead}</p>
-              <p className="mt-4 leading-relaxed text-black/75">{content.body}</p>
-              <div className="mt-8">
-                <ButtonLink href={content.cta.href} variant="dark" className="w-full sm:w-auto">
-                  {content.cta.label}
-                </ButtonLink>
-              </div>
+              {on("lead") && <p className="mb-4 font-display text-xl font-bold leading-snug">{content.lead}</p>}
+              {on("body") && <p className="leading-relaxed text-black/75">{content.body}</p>}
+              {on("cta") && (
+                <div className="mt-8">
+                  <ButtonLink href={content.cta.href} variant="dark" className="w-full sm:w-auto">
+                    {content.cta.label}
+                  </ButtonLink>
+                </div>
+              )}
             </div>
           </div>
         </div>

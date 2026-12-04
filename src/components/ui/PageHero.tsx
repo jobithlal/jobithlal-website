@@ -13,7 +13,8 @@ export function PageHero({
   visual,
 }: {
   crumbs: { name: string; href?: string }[];
-  eyebrow: string;
+  /** Omit to hide the eyebrow line. */
+  eyebrow?: string;
   lines: string[];
   accent?: string;
   lead?: string;
@@ -33,10 +34,12 @@ export function PageHero({
         </Reveal>
         <div className={visual ? "mt-10 grid items-center gap-12 lg:grid-cols-12" : "mt-10"}>
           <div className={visual ? "lg:col-span-7" : "max-w-5xl"}>
-            <Reveal delay={0.1}>
-              <Eyebrow>{eyebrow}</Eyebrow>
-            </Reveal>
-            <h1 className="display-lg mt-6">
+            {eyebrow && (
+              <Reveal delay={0.1} className="mb-6">
+                <Eyebrow>{eyebrow}</Eyebrow>
+              </Reveal>
+            )}
+            <h1 className="display-lg">
               <MaskLines lines={lines} accentText={accent} animateOnMount delay={0.2} />
             </h1>
             {lead && (

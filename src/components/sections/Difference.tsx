@@ -3,11 +3,16 @@ import type { HomeContent } from "@/content/schema";
 import { Eyebrow } from "@/components/ui/Section";
 import { MaskLines, Reveal } from "@/components/ui/Reveal";
 import { RevealImage } from "./RevealImage";
+import { shown, visibleItems } from "@/content/visibility";
 
 const icons = { target: Target, layers: Layers, cpu: Cpu, zap: Zap };
 
 export function Difference({ content }: { content: HomeContent["difference"] }) {
-  const stats = content.stats.filter((s) => s.verified);
+  const on = (k: string) => shown(content.hidden, k);
+  const stats = on("stats") ? visibleItems(content.stats).filter((s) => s.verified) : [];
+  const values = on("values") ? visibleItems(content.values) : [];
+  const cols = 12 / ([on("portrait"), true, values.length > 0].filter(Boolean).length);
+  const span = cols === 12 ? "lg:col-span-12" : cols === 6 ? "lg:col-span-6" : "lg:col-span-4";
   return (
     <section id="about" aria-labelledby="about-heading" className="relative px-3 sm:px-5">
       <div className="relative mx-auto max-w-[calc(var(--max-w)+2rem)] overflow-hidden rounded-[calc(var(--radius-card)+8px)] border border-line bg-bg-2">
@@ -17,21 +22,27 @@ export function Difference({ content }: { content: HomeContent["difference"] }) 
 
         <div className="relative grid gap-10 p-5 sm:p-8 lg:grid-cols-12 lg:gap-12 lg:p-12 xl:p-16">
           {/* Left: portrait */}
-          <div className="lg:col-span-4">
-            <RevealImage media={content.portrait} className="aspect-[4/5] w-full lg:h-full lg:min-h-[32rem]" />
-          </div>
+          {on("portrait") && (
+            <div className={span}>
+              <RevealImage media={content.portrait} className="aspect-[4/5] w-full lg:h-full lg:min-h-[32rem]" />
+            </div>
+          )}
 
           {/* Centre: statement */}
-          <div className="flex flex-col justify-center lg:col-span-4">
-            <Reveal>
-              <Eyebrow>{content.eyebrow}</Eyebrow>
-            </Reveal>
-            <h2 id="about-heading" className="display-md mt-6">
+          <div className={`flex flex-col justify-center ${span}`}>
+            {on("eyebrow") && (
+              <Reveal className="mb-6">
+                <Eyebrow>{content.eyebrow}</Eyebrow>
+              </Reveal>
+            )}
+            <h2 id="about-heading" className="display-md">
               <MaskLines lines={content.headingLines} accentText={content.accent} />
             </h2>
-            <Reveal delay={0.2}>
-              <p className="mt-6 leading-relaxed text-fg-2">{content.body}</p>
-            </Reveal>
+            {on("body") && (
+              <Reveal delay={0.2}>
+                <p className="mt-6 leading-relaxed text-fg-2">{content.body}</p>
+              </Reveal>
+            )}
             {stats.length > 0 && (
               <Reveal delay={0.3}>
                 <dl className="mt-10 flex flex-wrap gap-x-10 gap-y-6 border-t border-line pt-8">
@@ -50,8 +61,9 @@ export function Difference({ content }: { content: HomeContent["difference"] }) 
           </div>
 
           {/* Right: value propositions */}
-          <ul className="grid gap-3 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-1">
-            {content.values.map((v, i) => {
+          {values.length > 0 && (
+          <ul className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-1 ${span}`}>
+            {values.map((v, i) => {
               const Icon = icons[v.icon];
               return (
                 <Reveal as="li" key={v.title} delay={0.1 + i * 0.09}>
@@ -68,6 +80,7 @@ export function Difference({ content }: { content: HomeContent["difference"] }) 
               );
             })}
           </ul>
+          )}
         </div>
       </div>
     </section>

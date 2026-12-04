@@ -218,6 +218,16 @@ type ProjectRow = Prisma.ProjectGetPayload<{ include: typeof projectInclude }>;
 
 /** Database row → validated public Project shape (also used by the admin preview). */
 /** "auto" picks the grid shape from the first video's dimensions. */
+const RATIOS: Record<string, number> = { "16:9": 16 / 9, "9:16": 9 / 16, "1:1": 1, "4:5": 4 / 5 };
+
+/** A project video's display ratio: the editor's choice, or detected (Shorts → 9:16, files → their real size, links → 16:9). */
+function resolveVideoRatio(aspect: string, file?: { width: number | null; height: number | null }, url?: string | null): number {
+  if (RATIOS[aspect]) return RATIOS[aspect];
+  if (file?.width && file.height) return file.width / file.height;
+  if (url && /youtube\.com\/shorts\//i.test(url)) return 9 / 16;
+  return file ? 9 / 16 : 16 / 9;
+}
+
 function resolveVideoShape(shape: string, first?: { width: number | null; height: number | null }): "portrait" | "square" | "landscape" {
   if (shape === "portrait" || shape === "square" || shape === "landscape") return shape;
   if (!first?.width || !first.height) return "portrait";
@@ -244,13 +254,23 @@ export function toProject(p: ProjectRow): Project {
     cover: media({ image: p.cover, mobileImage: p.mobileCover, video: p.video, focal: p.focal, alt: p.title }),
     externalVideoUrl: p.externalVideoUrl ?? undefined,
     // Images form the photo gallery; videos get their own three-per-row grid.
-    gallery: p.gallery.flatMap((g) => (g.asset?.type === "IMAGE" ? [media({ image: g.asset, alt: g.caption ?? g.asset.alt })] : [])),
+    // Items switched off in the editor ("hidden") never reach the website.
+    gallery: p.gallery.flatMap((g) => (g.asset?.type === "IMAGE" && !g.hidden ? [media({ image: g.asset, alt: g.caption ?? g.asset.alt })] : [])),
     videos: p.gallery.flatMap((g): Project["videos"] => {
-      if (g.asset?.type === "VIDEO") return [{ media: media({ video: g.asset, alt: g.caption || g.asset.alt || p.title }), caption: g.caption ?? undefined }];
+      if (g.hidden) return [];
+      if (g.asset?.type === "VIDEO")
+        return [{ media: media({ video: g.asset, alt: g.caption || g.asset.alt || p.title }), caption: g.caption ?? undefined, ratio: resolveVideoRatio(g.aspect, g.asset) }];
       const link = !g.asset ? parseVideoLink(g.externalUrl) : null;
       if (!link) return [];
-      return [{ embed: { provider: link.provider, embedUrl: link.embedUrl, thumbnailUrl: g.externalThumb ?? link.thumbnailUrl }, caption: g.caption ?? undefined }];
+      return [
+        {
+          embed: { provider: link.provider, embedUrl: link.embedUrl, thumbnailUrl: g.externalThumb ?? link.thumbnailUrl },
+          caption: g.caption ?? undefined,
+          ratio: resolveVideoRatio(g.aspect, undefined, g.externalUrl),
+        },
+      ];
     }),
+    hiddenParts: p.hiddenParts,
     videoShape: resolveVideoShape(p.videoShape, p.gallery.find((g) => g.asset?.type === "VIDEO")?.asset ?? undefined),
     featured: p.featured,
     order: p.order,

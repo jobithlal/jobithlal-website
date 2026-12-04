@@ -2,6 +2,7 @@ import "server-only";
 import { requireDb } from "@/lib/db";
 import type { PickedMedia } from "@/components/admin/MediaPicker";
 import type { ProjectFormValues, VideoEntry } from "./PortfolioClient";
+import { parseVideoLink } from "@/lib/video-embed";
 
 type A = { id: string; url: string; posterUrl: string | null; type: "IMAGE" | "VIDEO"; alt: string } | null;
 const pick = (a: A): PickedMedia => (a ? { id: a.id, url: a.url, posterUrl: a.posterUrl, type: a.type, alt: a.alt } : null);
@@ -39,15 +40,16 @@ export async function loadProjectForm(id: string): Promise<ProjectFormValues | n
     seoTitle: p.seoTitle ?? "",
     seoDescription: p.seoDescription ?? "",
     ogImage: pick(p.ogImage),
-    gallery: p.gallery.flatMap((g) => (g.asset?.type === "IMAGE" ? [pick(g.asset)!] : [])),
+    gallery: p.gallery.flatMap((g) => (g.asset?.type === "IMAGE" ? [{ ...pick(g.asset)!, hidden: g.hidden }] : [])),
     videos: p.gallery.flatMap((g): VideoEntry[] =>
       g.asset?.type === "VIDEO"
-        ? [{ kind: "file", media: pick(g.asset)!, caption: g.caption ?? "" }]
+        ? [{ kind: "file", media: pick(g.asset)!, caption: g.caption ?? "", aspect: g.aspect, hidden: g.hidden }]
         : !g.asset && g.externalUrl
-          ? [{ kind: "link", url: g.externalUrl, thumb: g.externalThumb, caption: g.caption ?? "" }]
+          ? [{ kind: "link", url: g.externalUrl, thumb: g.externalThumb ?? parseVideoLink(g.externalUrl)?.thumbnailUrl ?? null, caption: g.caption ?? "", aspect: g.aspect, hidden: g.hidden }]
           : [],
     ),
     videoShape: p.videoShape,
+    hiddenParts: p.hiddenParts,
     status: p.status,
     isDemo: p.isDemo,
     publicSlug: p.status === "PUBLISHED" ? p.slug : null,
@@ -83,6 +85,7 @@ export const emptyProject = (categoryId: string, order: number): ProjectFormValu
   gallery: [],
   videos: [],
   videoShape: "auto",
+  hiddenParts: [],
   status: "DRAFT",
   isDemo: false,
   publicSlug: null,

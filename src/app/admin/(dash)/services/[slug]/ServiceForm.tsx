@@ -4,11 +4,12 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { saveService } from "@/app/admin/actions/services";
-import { Btn, Card, Input, Select, Textarea, Toggle, useActionForm } from "@/components/admin/kit";
+import { Btn, Card, EyeToggle, Input, PartToggles, Select, Textarea, Toggle, useActionForm } from "@/components/admin/kit";
+import { SERVICE_PAGE_PARTS } from "@/content/visibility";
 import { MediaField, type PickedMedia } from "@/components/admin/MediaPicker";
 import { SERVICE_ICONS } from "@/content/service-map";
 
-type Row = Record<string, string>;
+type Row = Record<string, string | boolean | undefined> & { hidden?: boolean };
 type V = {
   enabled: boolean;
   order: number;
@@ -30,9 +31,10 @@ type V = {
   accent: string;
   subheading: string;
   intro: string;
-  features: { title: string; text: string }[];
-  process: { title: string; text: string }[];
-  faqs: { q: string; a: string }[];
+  features: { title: string; text: string; hidden?: boolean }[];
+  process: { title: string; text: string; hidden?: boolean }[];
+  faqs: { q: string; a: string; hidden?: boolean }[];
+  hiddenParts: string[];
 };
 
 export function ServiceForm({ slug, v, canEdit, storageReady }: { slug: string; v: V; canEdit: boolean; storageReady: boolean }) {
@@ -53,6 +55,9 @@ export function ServiceForm({ slug, v, canEdit, storageReady }: { slug: string; 
             <MediaField label="Card video (plays on hover)" name="video" value={v.video} accept="VIDEO" storageReady={storageReady} />
             <Input label="Focal point" name="focal" defaultValue={v.focal} errors={e["media.focal"]} />
           </div>
+        </Card>
+        <Card title="Show / hide on the landing page">
+          <PartToggles parts={SERVICE_PAGE_PARTS} defaultHidden={v.hiddenParts} />
         </Card>
         <Card title="Landing page">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -115,8 +120,12 @@ function Rows({ title, prefix, fields, initial, max, long }: { title: string; pr
     <Card title={title}>
       <ol className="space-y-3">
         {rows.map((r, i) => (
-          <li key={i} className="rounded-lg bg-bg-2 p-3">
+          <li key={i} className={`rounded-lg bg-bg-2 p-3 ${r.hidden ? "opacity-60" : ""}`}>
+            <input type="hidden" name={`${prefix}.${i}.hidden`} value={r.hidden ? "true" : "false"} />
             <div className="mb-2 flex items-center justify-end gap-1">
+              <span className="mr-auto">
+                <EyeToggle hidden={!!r.hidden} label={`${title} item ${i + 1}`} onChange={(h) => setRows((a) => a.map((x, j) => (j === i ? { ...x, hidden: h } : x)))} />
+              </span>
               <Btn type="button" variant="ghost" className="h-8 px-2" aria-label={`Move ${title} item ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}>
                 <ArrowUp className="size-4" />
               </Btn>
@@ -130,9 +139,9 @@ function Rows({ title, prefix, fields, initial, max, long }: { title: string; pr
             <div className={long ? "space-y-3" : "grid gap-3 sm:grid-cols-2"}>
               {fields.map(([k, label], fi) =>
                 long && fi === 1 ? (
-                  <Textarea key={k} label={label} name={`${prefix}.${i}.${k}`} rows={3} value={r[k] ?? ""} onChange={(ev) => edit(i, k, ev.target.value)} />
+                  <Textarea key={k} label={label} name={`${prefix}.${i}.${k}`} rows={3} value={String(r[k] ?? "")} onChange={(ev) => edit(i, k, ev.target.value)} />
                 ) : (
-                  <Input key={k} label={label} name={`${prefix}.${i}.${k}`} value={r[k] ?? ""} onChange={(ev) => edit(i, k, ev.target.value)} />
+                  <Input key={k} label={label} name={`${prefix}.${i}.${k}`} value={String(r[k] ?? "")} onChange={(ev) => edit(i, k, ev.target.value)} />
                 ),
               )}
             </div>

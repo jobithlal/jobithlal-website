@@ -7,6 +7,7 @@ import type { HomeContent } from "@/content/schema";
 import { Eyebrow } from "@/components/ui/Section";
 import { MaskLines, Reveal } from "@/components/ui/Reveal";
 import { cn } from "@/lib/utils";
+import { shown, visibleItems } from "@/content/visibility";
 
 const icons = { message: MessageCircle, target: Target, zap: Zap, send: Send };
 
@@ -14,7 +15,9 @@ export function Process({ content }: { content: HomeContent["process"] }) {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 75%", "end 45%"] });
   const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
-  const n = content.steps.length;
+  const on = (k: string) => shown(content.hidden, k);
+  const steps = on("steps") ? visibleItems(content.steps) : [];
+  const n = steps.length;
   const [active, setActive] = useState(-1);
 
   useMotionValueEvent(scrollYProgress, "change", (v) => {
@@ -26,10 +29,12 @@ export function Process({ content }: { content: HomeContent["process"] }) {
       <div className="container-x">
         <div className="mb-14 flex flex-col justify-between gap-6 md:flex-row md:items-end lg:mb-20">
           <div>
-            <Reveal>
-              <Eyebrow>{content.eyebrow}</Eyebrow>
-            </Reveal>
-            <h2 id="process-heading" className="display-lg mt-6">
+            {on("eyebrow") && (
+              <Reveal className="mb-6">
+                <Eyebrow>{content.eyebrow}</Eyebrow>
+              </Reveal>
+            )}
+            <h2 id="process-heading" className="display-lg">
               <MaskLines lines={[content.heading]} />
             </h2>
           </div>
@@ -38,7 +43,7 @@ export function Process({ content }: { content: HomeContent["process"] }) {
           </Reveal>
         </div>
 
-        <div ref={ref} className="relative">
+        <div ref={ref} className={cn("relative", n === 0 && "hidden")}>
           {/* Connecting line — horizontal on desktop, vertical on mobile */}
           <div aria-hidden className="absolute left-[1.6rem] top-0 h-full w-px bg-line lg:left-0 lg:top-[1.6rem] lg:h-px lg:w-full" />
           <motion.div
@@ -52,16 +57,16 @@ export function Process({ content }: { content: HomeContent["process"] }) {
             style={{ scaleY: progress }}
           />
 
-          <ol className="relative grid gap-10 lg:grid-cols-4 lg:gap-6">
-            {content.steps.map((s, i) => {
+          <ol className={cn("relative grid gap-10 lg:gap-6", n >= 4 ? "lg:grid-cols-4" : n === 3 ? "lg:grid-cols-3" : n === 2 ? "lg:grid-cols-2" : "lg:grid-cols-1")}>
+            {steps.map((s, i) => {
               const Icon = icons[s.icon];
-              const on = i <= active;
+              const lit = i <= active;
               return (
                 <Reveal as="li" key={s.title} delay={i * 0.12} className="relative pl-20 lg:pl-0">
                   <span
                     className={cn(
                       "absolute left-0 top-0 grid size-[3.2rem] place-items-center rounded-full border transition-all duration-500 lg:relative",
-                      on ? "border-accent bg-accent text-ink shadow-[0_0_30px_-6px_var(--accent)]" : "border-line bg-bg text-fg-2",
+                      lit ? "border-accent bg-accent text-ink shadow-[0_0_30px_-6px_var(--accent)]" : "border-line bg-bg text-fg-2",
                     )}
                   >
                     <Icon className="size-5" aria-hidden />
@@ -69,10 +74,10 @@ export function Process({ content }: { content: HomeContent["process"] }) {
                   <div
                     className={cn(
                       "rounded-[var(--radius-card)] border p-6 transition-colors duration-500 lg:mt-8",
-                      on ? "border-accent/40 bg-card" : "border-line bg-card/40",
+                      lit ? "border-accent/40 bg-card" : "border-line bg-card/40",
                     )}
                   >
-                    <p className={cn("font-display text-sm font-bold transition-colors", on ? "text-accent-fg" : "text-muted")}>
+                    <p className={cn("font-display text-sm font-bold transition-colors", lit ? "text-accent-fg" : "text-muted")}>
                       {String(i + 1).padStart(2, "0")}
                     </p>
                     <h3 className="mt-3 font-display text-2xl font-bold tracking-tight">{s.title}</h3>

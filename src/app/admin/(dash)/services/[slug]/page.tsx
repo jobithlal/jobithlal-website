@@ -61,9 +61,10 @@ export default async function EditService({ params }: PageProps<"/admin/services
           accent: String(page.accent ?? ""),
           subheading: String(page.subheading ?? ""),
           intro: String(page.intro ?? ""),
-          features: (page.features as { title: string; text: string }[]) ?? [],
-          process: (page.process as { title: string; text: string }[]) ?? [],
-          faqs: (page.faqs as { q: string; a: string }[]) ?? [],
+          features: (page.features as { title: string; text: string; hidden?: boolean }[]) ?? [],
+          process: (page.process as { title: string; text: string; hidden?: boolean }[]) ?? [],
+          faqs: (page.faqs as { q: string; a: string; hidden?: boolean }[]) ?? [],
+          hiddenParts: Array.isArray(page.hidden) ? (page.hidden as string[]) : [],
         }}
       />
     </>

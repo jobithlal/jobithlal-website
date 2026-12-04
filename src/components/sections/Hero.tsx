@@ -11,6 +11,7 @@ import { artFor } from "@/content/service-map";
 import { Logo, type LogoData } from "@/components/layout/Logo";
 import { SplitNavLeft, SplitNavRight, type SplitNavProps } from "@/components/layout/Header";
 import { cn } from "@/lib/utils";
+import { shown } from "@/content/visibility";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -82,8 +83,9 @@ export function Hero({
   socials?: SiteSettings["socials"];
   nav?: HeroNavData;
 }) {
-  const featured = services.slice(0, 2);
-  const links = socials.filter((s) => s.url);
+  const on = (k: string) => shown(hero.hidden, k);
+  const featured = on("cards") ? services.slice(0, 2) : [];
+  const links = on("socials") ? socials.filter((s) => s.url) : [];
 
   return (
     <section
@@ -133,7 +135,7 @@ export function Hero({
 
         {/* ── Headline (vertical middle of the left column) ── */}
         <div className="[grid-area:head] split:flex split:flex-col split:justify-center split:px-4 split:py-8 2xl:px-6">
-          {nav && (
+          {nav && on("logo") && (
             <motion.div
               className="mb-10 hidden split:block"
               initial={{ opacity: 0 }}
@@ -143,8 +145,9 @@ export function Hero({
               <Logo logo={nav.logo} />
             </motion.div>
           )}
+          {on("eyebrow") && (
           <motion.p
-            className="eyebrow inline-flex items-center gap-3"
+            className="eyebrow mb-5 inline-flex items-center gap-3"
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, ease, delay: 0.35 }}
@@ -155,7 +158,8 @@ export function Hero({
             </span>
             {hero.eyebrow}
           </motion.p>
-          <h1 id="hero-heading" className="display-xl mt-5 split:text-[clamp(2.4rem,3.3vw,4.4rem)] split:leading-[0.98]">
+          )}
+          <h1 id="hero-heading" className="display-xl split:text-[clamp(2.4rem,3.3vw,4.4rem)] split:leading-[0.98]">
             <MaskLines lines={hero.lines} accentIndex={hero.accentLine} delay={0.5} stagger={0.14} animateOnMount />
           </h1>
         </div>
@@ -179,8 +183,9 @@ export function Hero({
 
         {/* ── Supporting copy + actions (bottom of the left column) ── */}
         <div className="[grid-area:copy] split:px-4 split:pb-5 2xl:px-6">
+          {on("experience") && (
           <motion.div
-            className="flex items-center gap-3"
+            className="mb-3 flex items-center gap-3"
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, ease, delay: 0.95 }}
@@ -188,31 +193,40 @@ export function Hero({
             <span className="font-display text-2xl font-bold leading-none text-accent-fg">{experienceYears}+</span>
             <span className="text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-fg">Years of creative production</span>
           </motion.div>
+          )}
+          {on("description") && (
           <motion.p
-            className="mt-3 max-w-md text-[0.95rem] leading-relaxed text-fg-2 split:text-[0.9rem]"
+            className="max-w-md text-[0.95rem] leading-relaxed text-fg-2 split:text-[0.9rem]"
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, ease, delay: 1.05 }}
           >
             {hero.description}
           </motion.p>
+          )}
+          {(on("primaryCta") || on("secondaryCta")) && (
           <motion.div
             className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
             initial="hidden"
             animate="show"
             variants={{ show: { transition: { staggerChildren: 0.1, delayChildren: 1.2 } } }}
           >
+            {on("primaryCta") && (
             <motion.div variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.7, ease } } }}>
               <ButtonLink href={hero.primaryCta.href} className="w-full sm:w-auto">
                 {hero.primaryCta.label}
               </ButtonLink>
             </motion.div>
+            )}
+            {on("secondaryCta") && (
             <motion.div variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.7, ease } } }}>
               <ButtonLink href={hero.secondaryCta.href} variant="ghost" icon="play" className="w-full sm:w-auto">
                 {hero.secondaryCta.label}
               </ButtonLink>
             </motion.div>
+            )}
           </motion.div>
+          )}
         </div>
 
         {/* ── Two service cards around mid-height; the first overlaps the image's right edge ── */}

@@ -305,6 +305,8 @@ model Project {
 
   @@index([status, featured, order])
   @@index([categoryId])
+  /// Page parts hidden on the website (e.g. "challenge", "gallery", "videos").
+  hiddenParts       String[]         @default([])
 }
 
 /// Ordered gallery items. Deleting a project removes these links, never the media files.
@@ -320,6 +322,10 @@ model ProjectMedia {
   externalThumb String?
   order      Int        @default(0)
   caption    String?
+  /// Display ratio for videos: "auto" (detect) | "16:9" | "9:16" | "1:1" | "4:5".
+  aspect     String     @default("auto")
+  /// Hidden items stay in the editor but aren't shown on the website.
+  hidden     Boolean    @default(false)
 
   @@index([projectId, order])
 }

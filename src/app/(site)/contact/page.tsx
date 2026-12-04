@@ -21,7 +21,7 @@ export default async function ContactPage() {
         <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Contact" }]} />
       </div>
       <div className="-mt-12 sm:-mt-16">
-        <Contact content={home.contact} site={site} headingLevel="h1" />
+        <Contact content={home.contact} site={site} headingLevel="h1" respectHidden={false} />
       </div>
     </>
   );

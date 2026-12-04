@@ -1,6 +1,8 @@
 "use server";
 
 import { z } from "zod";
+import { PROJECT_PARTS, parseHiddenParts } from "@/content/visibility";
+
 import { parseVideoLink } from "@/lib/video-embed";
 import { refresh, updateTag } from "next/cache";
 import { requireDb } from "@/lib/db";
@@ -8,6 +10,8 @@ import { audit } from "@/lib/audit";
 import { TAGS } from "@/lib/content";
 import { can } from "@/lib/auth/permissions";
 import { formObject, guarded, optionalText, slugify, slugSchema, type ActionResult } from "@/lib/admin/action";
+
+const VIDEO_ASPECTS = ["auto", "16:9", "9:16", "1:1", "4:5"] as const;
 
 const lines = (max: number) =>
   z
@@ -71,6 +75,22 @@ const projectSchema = z.object({
     .optional()
     .transform((v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]).map((c) => c.trim().slice(0, 200))),
   videoShape: z.enum(["auto", "portrait", "square", "landscape"]).default("auto"),
+  videoAspect: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .transform((v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]).map((a) => (VIDEO_ASPECTS.includes(a as never) ? a : "auto"))),
+  videoHidden: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .transform((v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]).map((x) => x === "true")),
+  galleryHidden: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .transform((v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]).filter(Boolean)),
+  hiddenParts: z
+    .string()
+    .optional()
+    .transform((v) => parseHiddenParts(v, PROJECT_PARTS)),
   intent: z.enum(["save", "publish", "unpublish"]).default("save"),
 });
 
@@ -149,6 +169,7 @@ export async function saveProject(projectId: string | null, fd: FormData): Promi
       videoId: data.videoId,
       externalVideoUrl: data.externalVideoUrl,
       videoShape: data.videoShape,
+      hiddenParts: data.hiddenParts,
       focal: data.focal,
       tags: data.tags,
       featured: data.featured,
@@ -170,9 +191,11 @@ export async function saveProject(projectId: string | null, fd: FormData): Promi
         ...videoItems.map((item, i) => ({
           ...(isLink(item) ? { assetId: null, externalUrl: item, externalThumb: thumbs.get(item) ?? null } : { assetId: item }),
           caption: data.videoCaption[data.videoItem.indexOf(item)] || null,
+          aspect: data.videoAspect[data.videoItem.indexOf(item)] ?? "auto",
+          hidden: data.videoHidden[data.videoItem.indexOf(item)] ?? false,
           order: i,
         })),
-        ...imageIds.map((assetId, i) => ({ assetId, caption: null, order: videoItems.length + i })),
+        ...imageIds.map((assetId, i) => ({ assetId, caption: null, hidden: data.galleryHidden.includes(assetId), order: videoItems.length + i })),
       ];
       if (rows.length) await tx.projectMedia.createMany({ data: rows.map((r) => ({ ...r, projectId: p.id })) });
       return p;

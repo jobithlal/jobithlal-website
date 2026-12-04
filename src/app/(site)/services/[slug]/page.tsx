@@ -13,6 +13,7 @@ import { artFor } from "@/content/service-map";
 import { ProjectCard } from "@/components/work/ProjectCard";
 import { ServiceCard } from "@/components/sections/ServiceCard";
 import { FinalCta } from "@/components/sections/FinalCta";
+import { shown, visibleItems } from "@/content/visibility";
 
 export async function generateStaticParams() {
   return (await getServices()).map((s) => ({ slug: s.slug }));
@@ -32,11 +33,15 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
   const [projects, home, all] = await Promise.all([getProjectsForService(service.slug), getHome(), getServices()]);
   const others = all.filter((s) => s.slug !== service.slug);
   const p = service.page;
+  const on = (k: string) => shown(p.hidden, k);
+  const features = on("features") ? visibleItems(p.features) : [];
+  const steps = on("process") ? visibleItems(p.process) : [];
+  const faqs = on("faqs") ? visibleItems(p.faqs) : [];
 
   return (
     <>
       <JsonLd data={serviceJsonLd(service)} />
-      <JsonLd data={faqJsonLd(p.faqs)} />
+      {faqs.length > 0 && <JsonLd data={faqJsonLd(faqs)} />}
       <JsonLd
         data={breadcrumbJsonLd([
           { name: "Home", path: "/" },
@@ -47,26 +52,31 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
 
       <PageHero
         crumbs={[{ name: "Home", href: "/" }, { name: "Services", href: "/#services" }, { name: service.shortTitle }]}
-        eyebrow={p.eyebrow}
+        eyebrow={on("eyebrow") ? p.eyebrow : undefined}
         lines={[p.headline]}
         accent={p.accent}
-        lead={p.subheading}
+        lead={on("subheading") ? p.subheading : undefined}
         actions={
-          <>
-            <ButtonLink href={service.cta.href}>{service.cta.label}</ButtonLink>
-            <ButtonLink href="#features" variant="ghost" icon="none">
-              What&apos;s included
-            </ButtonLink>
-          </>
+          on("cta") || features.length > 0 || on("intro") ? (
+            <>
+              {on("cta") && <ButtonLink href={service.cta.href}>{service.cta.label}</ButtonLink>}
+              {(features.length > 0 || on("intro")) && (
+                <ButtonLink href="#features" variant="ghost" icon="none">
+                  What&apos;s included
+                </ButtonLink>
+              )}
+            </>
+          ) : undefined
         }
         visual={
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[var(--radius-card)] border border-line sm:aspect-square lg:aspect-[4/5]">
+          !on("media") ? undefined : <div className="relative aspect-[4/5] overflow-hidden rounded-[var(--radius-card)] border border-line sm:aspect-square lg:aspect-[4/5]">
             <Artwork variant={artFor(service.slug)} />
           </div>
         }
       />
 
       {/* Intro + features */}
+      {(on("intro") || features.length > 0) && (
       <section id="features" aria-labelledby="features-heading" className="section-y border-t border-line">
         <div className="container-x grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-4">
@@ -77,13 +87,16 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
               <h2 id="features-heading" className="display-md mt-6">
                 <MaskLines lines={[service.subtitle]} />
               </h2>
-              <Reveal delay={0.15}>
-                <p className="mt-6 leading-relaxed text-fg-2">{p.intro}</p>
-              </Reveal>
+              {on("intro") && (
+                <Reveal delay={0.15}>
+                  <p className="mt-6 leading-relaxed text-fg-2">{p.intro}</p>
+                </Reveal>
+              )}
             </div>
           </div>
+          {features.length > 0 && (
           <ul className="grid gap-4 sm:grid-cols-2 lg:col-span-8">
-            {p.features.map((f, i) => (
+            {features.map((f, i) => (
               <Reveal as="li" key={f.title} delay={(i % 4) * 0.06}>
                 <div className="border-sweep group flex h-full gap-4 rounded-2xl border border-line bg-card/60 p-6 transition-colors hover:bg-card">
                   <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent/10 text-accent-fg transition-colors group-hover:bg-accent group-hover:text-ink">
@@ -97,11 +110,13 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
               </Reveal>
             ))}
           </ul>
+          )}
         </div>
       </section>
+      )}
 
       {/* Work samples */}
-      {projects.length > 0 && (
+      {projects.length > 0 && on("projects") && (
         <section aria-labelledby="samples-heading" className="pb-[var(--section-y)]">
           <div className="container-x">
             <div className="mb-10 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
@@ -129,6 +144,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
       )}
 
       {/* Process */}
+      {steps.length > 0 && (
       <section aria-labelledby="svc-process-heading" className="section-y border-t border-line bg-bg-2">
         <div className="container-x">
           <Reveal>
@@ -138,7 +154,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
             <MaskLines lines={[home.process.heading]} />
           </h2>
           <ol className="mt-12 grid gap-px overflow-hidden rounded-[var(--radius-card)] border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
-            {p.process.map((st, i) => (
+            {steps.map((st, i) => (
               <Reveal as="li" key={st.title} delay={i * 0.08} className="bg-bg-2 p-7">
                 <p className="font-display text-5xl font-bold leading-none text-accent-fg">{String(i + 1).padStart(2, "0")}</p>
                 <h3 className="mt-6 font-display text-xl font-bold">{st.title}</h3>
@@ -148,8 +164,10 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
           </ol>
         </div>
       </section>
+      )}
 
       {/* FAQ */}
+      {faqs.length > 0 && (
       <section aria-labelledby="faq-heading" className="section-y">
         <div className="container-x grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-4">
@@ -161,14 +179,16 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
             </h2>
           </div>
           <div className="lg:col-span-8">
-            <Faq items={p.faqs} />
+            <Faq items={faqs} />
           </div>
         </div>
       </section>
+      )}
 
-      <FinalCta content={{ ...home.finalCta, cta: service.cta }} />
+      {on("finalCta") && <FinalCta content={{ ...home.finalCta, cta: service.cta }} />}
 
       {/* Other services */}
+      {on("others") && others.length > 0 && (
       <section aria-labelledby="other-heading" className="section-y">
         <div className="container-x">
           <Reveal>
@@ -186,6 +206,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
           </ul>
         </div>
       </section>
+      )}
     </>
   );
 }

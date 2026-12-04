@@ -13,6 +13,11 @@ import { SERVICE_ICON_VALUES } from "./service-map";
 /** Required, non-blank text (whitespace-only is rejected). */
 const req = (max = 500) => z.string().trim().min(1, "This can't be empty.").max(max);
 
+/** Keys of parts hidden on the website (see content/visibility.ts). */
+const hiddenParts = z.array(z.string()).optional();
+/** Item-level hide switch. */
+const itemHidden = z.boolean().optional();
+
 export const ctaSchema = z.object({
   label: req(60),
   href: req(300).refine((v) => /^(\/|#|https:\/\/|mailto:|tel:)/.test(v), "Use a path like /contact, an https:// link, mailto: or tel:."),
@@ -100,6 +105,7 @@ export const heroSchema = z.object({
   muted: z.boolean(),
   mediaOpacity: z.number().min(0).max(1),
   overlayStrength: z.number().min(0).max(1),
+  hidden: hiddenParts,
 });
 export type HeroContent = z.infer<typeof heroSchema>;
 
@@ -120,7 +126,7 @@ export const serviceSlugSchema = z
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers and hyphens.");
 export type ServiceSlug = z.infer<typeof serviceSlugSchema>;
 
-export const faqSchema = z.object({ q: z.string(), a: z.string() });
+export const faqSchema = z.object({ q: z.string(), a: z.string(), hidden: itemHidden });
 export type Faq = z.infer<typeof faqSchema>;
 
 export const serviceSchema = z.object({
@@ -139,9 +145,10 @@ export const serviceSchema = z.object({
     accent: z.string().trim().max(80),
     subheading: req(400),
     intro: req(1500),
-    features: z.array(z.object({ title: z.string(), text: z.string() })),
-    process: z.array(z.object({ title: z.string(), text: z.string() })),
+    features: z.array(z.object({ title: z.string(), text: z.string(), hidden: itemHidden })),
+    process: z.array(z.object({ title: z.string(), text: z.string(), hidden: itemHidden })),
     faqs: z.array(faqSchema),
+    hidden: hiddenParts,
   }),
   seo: z.object({ title: req(70), description: req(170) }),
   cta: ctaSchema,
@@ -180,10 +187,14 @@ export const projectSchema = z.object({
         /** …or a YouTube/Vimeo embed. */
         embed: z.object({ provider: z.enum(["youtube", "vimeo"]), embedUrl: z.string().url(), thumbnailUrl: z.string().url().optional() }).optional(),
         caption: z.string().optional(),
+        /** Display ratio (width / height) — the tile keeps the video's own shape. */
+        ratio: z.number().positive().default(16 / 9),
       }),
     )
     .default([]),
   videoShape: z.enum(["portrait", "square", "landscape"]).default("portrait"),
+  /** Page parts hidden on the website (see PROJECT_PARTS). */
+  hiddenParts: hiddenParts,
   featured: z.boolean().default(false),
   order: z.number().int().default(0),
   status: z.enum(["draft", "published"]),
@@ -197,6 +208,7 @@ export const processStepSchema = z.object({
   title: req(80),
   text: req(400),
   icon: z.enum(["message", "target", "zap", "send"]),
+  hidden: itemHidden,
 });
 export type ProcessStep = z.infer<typeof processStepSchema>;
 
@@ -204,6 +216,7 @@ export const valuePropSchema = z.object({
   title: req(80),
   text: req(400),
   icon: z.enum(["target", "layers", "cpu", "zap"]),
+  hidden: itemHidden,
 });
 
 export const statSchema = z.object({
@@ -211,10 +224,11 @@ export const statSchema = z.object({
   label: z.string(),
   /** Statistics only render when the administrator has marked them verified. */
   verified: z.boolean(),
+  hidden: itemHidden,
 });
 
 export const homeSchema = z.object({
-  services: z.object({ eyebrow: req(80), heading: req(160), description: req(600) }),
+  services: z.object({ eyebrow: req(80), heading: req(160), description: req(600), hidden: hiddenParts }),
   difference: z.object({
     eyebrow: req(80),
     headingLines: z.array(req(80)).min(1, "Add at least one heading line."),
@@ -223,16 +237,18 @@ export const homeSchema = z.object({
     portrait: mediaSchema,
     values: z.array(valuePropSchema).length(4),
     stats: z.array(statSchema),
+    hidden: hiddenParts,
   }),
-  work: z.object({ eyebrow: req(80), heading: req(160), description: req(600) }),
-  process: z.object({ eyebrow: req(80), heading: req(160), steps: z.array(processStepSchema).min(1).max(8) }),
+  work: z.object({ eyebrow: req(80), heading: req(160), description: req(600), hidden: hiddenParts }),
+  process: z.object({ eyebrow: req(80), heading: req(160), steps: z.array(processStepSchema).min(1).max(8), hidden: hiddenParts }),
   finalCta: z.object({
     heading: req(120),
     lead: req(300),
     body: req(1200),
     cta: ctaSchema,
+    hidden: hiddenParts,
   }),
-  contact: z.object({ heading: req(120), accent: z.string().trim().max(80), description: req(600) }),
+  contact: z.object({ heading: req(120), accent: z.string().trim().max(80), description: req(600), hidden: hiddenParts }),
 });
 export type HomeContent = z.infer<typeof homeSchema>;
 
