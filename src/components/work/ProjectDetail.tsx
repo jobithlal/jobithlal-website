@@ -4,6 +4,7 @@ import { categoryLabelOf } from "@/content/projects";
 import { artFor } from "@/content/service-map";
 import { ProjectVideos } from "./ProjectVideos";
 import { parseVideoLink } from "@/lib/video-embed";
+import { CleanEmbed } from "@/components/media/CleanEmbed";
 import type { HomeContent, Project } from "@/content/schema";
 import { breadcrumbJsonLd, JsonLd } from "@/lib/seo";
 import { PageHero } from "@/components/ui/PageHero";
@@ -20,7 +21,7 @@ export function ProjectDetail({ project, next, finalCta }: { project: Project; n
   const hidden = project.hiddenParts;
   const on = (k: string) => shown(hidden, k);
   const client = project.client && !project.hideClient ? project.client : null;
-  const embed = parseVideoLink(project.externalVideoUrl)?.embedUrl ?? null;
+  const embed = parseVideoLink(project.externalVideoUrl);
 
   const facts = !on("details") ? [] : [
     { k: "Category", v: categoryLabelOf(project) },
@@ -65,13 +66,12 @@ export function ProjectDetail({ project, next, finalCta }: { project: Project; n
         <Reveal y={40}>
           <div className="relative aspect-video overflow-hidden rounded-[var(--radius-card)] border border-line bg-card">
             {embed ? (
-              <iframe
-                src={embed}
+              <CleanEmbed
+                provider={embed.provider}
+                embedUrl={embed.embedUrl}
+                thumbnailUrl={embed.thumbnailUrl?.replace(/\/hqdefault\.jpg$/, "/hq720.jpg")}
                 title={`${project.title} video`}
-                className="absolute inset-0 h-full w-full"
-                allow="autoplay; fullscreen; picture-in-picture"
-                allowFullScreen
-                loading="lazy"
+                autoStart={false}
               />
             ) : (
               <MediaFrame media={project.cover} art={artFor(project.category)} priority />

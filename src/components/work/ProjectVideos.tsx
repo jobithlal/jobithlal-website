@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Play } from "lucide-react";
 import type { Project } from "@/content/schema";
 import { cn } from "@/lib/utils";
+import { CleanEmbed } from "@/components/media/CleanEmbed";
 
 /** The shape most of the videos share — every tile uses it so all tiles are equal. */
 function tileRatio(videos: Project["videos"]): number {
@@ -66,14 +67,7 @@ export function ProjectVideos({ videos, title }: { videos: Project["videos"]; ti
                   />
                 ) : v.embed ? (
                   activeEmbed === i ? (
-                    <iframe
-                      className="absolute inset-0 h-full w-full"
-                      src={`${v.embed.embedUrl}${v.embed.embedUrl.includes("?") ? "&" : "?"}autoplay=1`}
-                      title={label}
-                      allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
-                      allowFullScreen
-                      referrerPolicy="strict-origin-when-cross-origin"
-                    />
+                    <CleanEmbed provider={v.embed.provider} embedUrl={v.embed.embedUrl} thumbnailUrl={thumbSrc(v.embed.thumbnailUrl)} title={label} />
                   ) : (
                     <button
                       type="button"
@@ -103,6 +97,9 @@ export function ProjectVideos({ videos, title }: { videos: Project["videos"]; ti
     </ul>
   );
 }
+
+/** Bar-free YouTube thumbnail for the player's cover screen. */
+const thumbSrc = (src?: string) => src?.replace(/\/hqdefault\.jpg$/, "/hq720.jpg");
 
 /**
  * YouTube's standard thumbnail (hqdefault) is 4:3 with black bars baked in, which
