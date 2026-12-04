@@ -24,6 +24,7 @@ export function CleanEmbed({
   className,
   thumbClassName,
   autoStart = true,
+  videoRatio = 16 / 9,
 }: {
   provider: Provider;
   embedUrl: string;
@@ -34,6 +35,8 @@ export function CleanEmbed({
   thumbClassName?: string;
   /** false: show the thumbnail and a play button; the player loads on click. */
   autoStart?: boolean;
+  /** The video's own shape (width / height), so it can fill the frame exactly. */
+  videoRatio?: number;
 }) {
   const [started, setStarted] = useState(autoStart);
   const wrap = useRef<HTMLDivElement>(null);
@@ -51,6 +54,8 @@ export function CleanEmbed({
   );
   const [showUi, setShowUi] = useState(true);
   const hideTimer = useRef<number | undefined>(undefined);
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  const [revealed, setRevealed] = useState(false);
   const stateRef = useRef(state);
   useEffect(() => {
     stateRef.current = state;
@@ -157,6 +162,22 @@ export function CleanEmbed({
     }, 2500);
   };
 
+  // Track the frame size to lay the oversized player out (see `geometry`).
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setBox({ w: e.contentRect.width, h: e.contentRect.height }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Keep our cover up briefly after playback starts: YouTube flashes its title
+  // and play/pause badge right at the start.
+  useEffect(() => {
+    const t = window.setTimeout(() => setRevealed(state === "playing"), state === "playing" ? 450 : 0);
+    return () => window.clearTimeout(t);
+  }, [state]);
+
   useEffect(() => {
     const onFs = () => setFull(document.fullscreenElement === wrap.current);
     document.addEventListener("fullscreenchange", onFs);
@@ -184,7 +205,30 @@ export function CleanEmbed({
     hideTimer.current = window.setTimeout(() => setShowUi(false), 2200);
   };
   const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-  const covered = state !== "playing";
+  const covered = state !== "playing" || !revealed;
+
+  /*
+   * Geometry: the platform player is rendered large (1280px video width) with a
+   * band of BAND px added above and below the video, then scaled down to cover
+   * our frame. The player letterboxes the video into its middle, and its own
+   * overlays (title, channel photo, logo) sit at the player's top and bottom
+   * edges — inside the bands, which fall outside our frame.
+   */
+  const BAND = 150;
+  const vw = videoRatio >= 1 ? 1280 : 720;
+  const vh = vw / videoRatio;
+  const geometry = box
+    ? (() => {
+        const sc = Math.max(box.w / vw, box.h / vh);
+        return {
+          width: vw,
+          height: vh + BAND * 2,
+          transform: `scale(${sc})`,
+          left: (box.w - vw * sc) / 2,
+          top: (box.h - vh * sc) / 2 - BAND * sc,
+        };
+      })()
+    : null;
 
   return (
     <div
@@ -204,7 +248,7 @@ export function CleanEmbed({
           </span>
         </button>
       )}
-      {started && (
+      {started && geometry && (
       <iframe
         ref={frame}
         src={src}
@@ -213,8 +257,8 @@ export function CleanEmbed({
         tabIndex={-1}
         allow="autoplay; encrypted-media; picture-in-picture"
         referrerPolicy="strict-origin-when-cross-origin"
-        // Slightly oversized so edge-anchored platform badges fall outside the frame.
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[112%] w-[112%] -translate-x-1/2 -translate-y-1/2 border-0"
+        style={{ ...geometry, transformOrigin: "0 0" }}
+        className="pointer-events-none absolute max-w-none border-0"
       />
       )}
 

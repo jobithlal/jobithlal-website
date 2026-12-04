@@ -67,7 +67,7 @@ export function ProjectVideos({ videos, title }: { videos: Project["videos"]; ti
                   />
                 ) : v.embed ? (
                   activeEmbed === i ? (
-                    <CleanEmbed provider={v.embed.provider} embedUrl={v.embed.embedUrl} thumbnailUrl={thumbSrc(v.embed.thumbnailUrl)} title={label} />
+                    <CleanEmbed provider={v.embed.provider} embedUrl={v.embed.embedUrl} thumbnailUrl={thumbSrc(v.embed.thumbnailUrl)} title={label} videoRatio={v.ratio} />
                   ) : (
                     <button
                       type="button"
