@@ -32,6 +32,8 @@ export async function generateMetadata(): Promise<Metadata> {
       ...(seo.verification.bing ? { other: { "msvalidate.01": seo.verification.bing } } : {}),
     },
     formatDetection: { telephone: false },
+    category: "Creative agency",
+    other: { "geo.region": "QA-DA", "geo.placename": "Doha, Qatar" },
   };
 }
 

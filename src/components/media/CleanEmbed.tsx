@@ -241,7 +241,7 @@ export function CleanEmbed({
         <button type="button" onClick={() => setStarted(true)} aria-label={`Play: ${title}`} className="group absolute inset-0 z-40 grid place-items-center">
           {thumbnailUrl && (
             // eslint-disable-next-line @next/next/no-img-element -- provider thumbnail
-            <img src={thumbnailUrl} alt="" className={cn("absolute inset-0 h-full w-full object-cover opacity-90 transition-opacity group-hover:opacity-100", thumbClassName)} />
+            <img src={thumbnailUrl} alt={title} className={cn("absolute inset-0 h-full w-full object-cover opacity-90 transition-opacity group-hover:opacity-100", thumbClassName)} />
           )}
           <span className="relative grid size-16 place-items-center rounded-full bg-accent text-ink shadow-xl transition-transform duration-300 group-hover:scale-110">
             <Play className="ml-0.5 size-6 fill-current" aria-hidden />

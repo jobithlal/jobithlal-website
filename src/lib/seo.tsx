@@ -37,39 +37,86 @@ export async function seoMetadata(
   };
 }
 
-/** Organization/Person + WebSite structured data — only facts from the brief. */
-export function siteJsonLd(site: typeof siteSettings = siteSettings) {
+/**
+ * Organization (local business) + founder + WebSite structured data. Only facts the
+ * site already states: no invented street address, opening hours or reviews.
+ */
+export function siteJsonLd(
+  site: typeof siteSettings = siteSettings,
+  opts: { description?: string; image?: string; services?: { title: string; slug: string; description?: string }[] } = {},
+) {
+  const base = site.url.replace(/\/$/, "");
   const sameAs = site.socials.map((s) => s.url).filter(Boolean);
+  const logo = site.logoImageUrl ?? `${base}/icon.png`;
+  const services = opts.services ?? [];
   return {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "ProfessionalService",
-        "@id": `${site.url}/#business`,
+        "@id": `${base}/#business`,
         name: site.name,
-        description: "Creative digital studio for social media reels, motion graphics and website development.",
-        url: site.url,
+        alternateName: ["Wow World", "JOBITHLAL"],
+        description:
+          opts.description ??
+          "Creative video, photography, motion graphics, AI video and website studio in Doha, Qatar.",
+        url: `${base}/`,
+        logo: { "@type": "ImageObject", url: logo },
+        image: opts.image ?? logo,
         email: site.email,
         telephone: site.whatsapp,
         address: { "@type": "PostalAddress", addressLocality: "Doha", addressCountry: "QA" },
-        areaServed: "Qatar",
-        founder: { "@id": `${site.url}/#person` },
+        areaServed: [
+          { "@type": "City", name: "Doha" },
+          { "@type": "Country", name: "Qatar" },
+        ],
+        contactPoint: {
+          "@type": "ContactPoint",
+          contactType: "sales",
+          telephone: site.whatsapp,
+          email: site.email,
+          areaServed: "QA",
+        },
+        knowsAbout: services.map((s) => s.title),
+        ...(services.length
+          ? {
+              hasOfferCatalog: {
+                "@type": "OfferCatalog",
+                name: "Creative services",
+                itemListElement: services.map((s) => ({
+                  "@type": "Offer",
+                  itemOffered: {
+                    "@type": "Service",
+                    name: s.title,
+                    url: `${base}/services/${s.slug}`,
+                    ...(s.description ? { description: s.description } : {}),
+                    areaServed: { "@type": "City", name: "Doha" },
+                  },
+                })),
+              },
+            }
+          : {}),
+        founder: { "@id": `${base}/#person` },
         ...(sameAs.length ? { sameAs } : {}),
       },
       {
         "@type": "Person",
-        "@id": `${site.url}/#person`,
+        "@id": `${base}/#person`,
         name: "Jobith Lal",
-        jobTitle: "Creative Director",
-        worksFor: { "@id": `${site.url}/#business` },
-        url: site.url,
+        jobTitle: "Founder & Creative Director",
+        worksFor: { "@id": `${base}/#business` },
+        url: `${base}/about`,
+        homeLocation: { "@type": "City", name: "Doha" },
+        sameAs: ["https://vimeo.com/user33897612", "https://www.instagram.com/your_joepro/"],
       },
       {
         "@type": "WebSite",
-        "@id": `${site.url}/#website`,
-        url: site.url,
+        "@id": `${base}/#website`,
+        url: `${base}/`,
         name: site.name,
-        publisher: { "@id": `${site.url}/#business` },
+        alternateName: "Wow World Agency Doha",
+        inLanguage: "en",
+        publisher: { "@id": `${base}/#business` },
       },
     ],
   };
@@ -96,7 +143,10 @@ export function serviceJsonLd(s: { title: string; description: string; slug: str
     description: s.description,
     url: new URL(`/services/${s.slug}`, site.url).toString(),
     provider: { "@id": `${site.url}/#business` },
-    areaServed: "Qatar",
+    areaServed: [
+      { "@type": "City", name: "Doha" },
+      { "@type": "Country", name: "Qatar" },
+    ],
   };
 }
 

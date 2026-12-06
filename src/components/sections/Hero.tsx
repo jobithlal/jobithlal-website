@@ -145,21 +145,23 @@ export function Hero({
               <Logo logo={nav.logo} />
             </motion.div>
           )}
-          {on("eyebrow") && (
-          <motion.p
-            className="eyebrow mb-5 inline-flex items-center gap-3"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease, delay: 0.35 }}
-          >
-            <span aria-hidden className="relative flex size-2 shrink-0">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent opacity-60" />
-              <span className="relative inline-flex size-2 rounded-full bg-accent" />
-            </span>
-            {hero.eyebrow}
-          </motion.p>
-          )}
+          {/* The eyebrow sits inside the H1 so the page's main heading names what the
+              studio does and where (search engines read the H1 as the page topic). */}
           <h1 id="hero-heading" className="display-xl split:text-[clamp(2.4rem,3.3vw,4.4rem)] split:leading-[0.98]">
+            {on("eyebrow") && (
+              <motion.span
+                className="eyebrow mb-5 flex w-fit items-center gap-3 leading-normal tracking-[0.22em]"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, ease, delay: 0.35 }}
+              >
+                <span aria-hidden className="relative flex size-2 shrink-0">
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent opacity-60" />
+                  <span className="relative inline-flex size-2 rounded-full bg-accent" />
+                </span>
+                {hero.eyebrow}
+              </motion.span>
+            )}{" "}
             <MaskLines lines={hero.lines} accentIndex={hero.accentLine} delay={0.5} stagger={0.14} animateOnMount />
           </h1>
         </div>

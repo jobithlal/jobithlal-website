@@ -3,7 +3,7 @@ import { logoFrom } from "@/components/layout/Logo";
 import { Header, HeaderShell } from "./Header";
 import { Footer } from "./Footer";
 import { Providers } from "./Providers";
-import { getAnalyticsSettings, getAppearance, getServices, getSiteSettings } from "@/lib/content";
+import { getAnalyticsSettings, getAppearance, getSeoSettings, getServices, getSiteSettings } from "@/lib/content";
 import { ThemeScript } from "./Theme";
 import { getBlogSettings } from "@/lib/blog";
 import { Analytics } from "@/components/analytics/Analytics";
@@ -11,7 +11,7 @@ import { JsonLd, siteJsonLd } from "@/lib/seo";
 
 /** Public-site frame: header, main landmark and footer. The admin has its own layout. */
 export async function SiteChrome({ children }: { children: React.ReactNode }) {
-  const [site, services, analytics, appearance, blog] = await Promise.all([getSiteSettings(), getServices(), getAnalyticsSettings(), getAppearance(), getBlogSettings()]);
+  const [site, services, analytics, appearance, blog, seo] = await Promise.all([getSiteSettings(), getServices(), getAnalyticsSettings(), getAppearance(), getBlogSettings(), getSeoSettings()]);
   const ga = analytics.enabled && analytics.ga4MeasurementId ? analytics.ga4MeasurementId : null;
   const headerProps = {
     logo: logoFrom(site),
@@ -22,7 +22,13 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
   return (
     <>
       <ThemeScript appearance={appearance} />
-      <JsonLd data={siteJsonLd(site)} />
+      <JsonLd
+        data={siteJsonLd(site, {
+          description: seo.defaultDescription,
+          image: seo.shareImageUrl,
+          services: services.map((s) => ({ title: s.title, slug: s.slug, description: s.subtitle })),
+        })}
+      />
       <Providers>
         <Suspense fallback={<HeaderShell {...headerProps} pathname={null} />}>
           <Header {...headerProps} />

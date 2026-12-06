@@ -83,7 +83,7 @@ export function ProjectVideos({ videos, title }: { videos: Project["videos"]; ti
                       aria-label={`Play: ${label}`}
                       className="group absolute inset-0 grid place-items-center"
                     >
-                      {v.embed.thumbnailUrl && <VideoThumb src={v.embed.thumbnailUrl} />}
+                      {v.embed.thumbnailUrl && <VideoThumb src={v.embed.thumbnailUrl} alt={label} />}
                       <span className="relative grid size-12 place-items-center rounded-full bg-accent text-ink shadow-xl transition-transform duration-300 group-hover:scale-110">
                         <Play className="ml-0.5 size-5 fill-current" aria-hidden />
                       </span>
@@ -111,14 +111,14 @@ const thumbSrc = (src?: string) => src?.replace(/\/hqdefault\.jpg$/, "/hq720.jpg
  * show on vertical tiles. Prefer the bar-free 16:9 "hq720" version; if a video has
  * none, fall back and zoom past the bars.
  */
-function VideoThumb({ src }: { src: string }) {
+function VideoThumb({ src, alt }: { src: string; alt: string }) {
   const yt = /\/\/i\.ytimg\.com\/vi\/[^/]+\/hqdefault\.jpg$/.test(src);
   const [fallback, setFallback] = useState(!yt);
   return (
     // eslint-disable-next-line @next/next/no-img-element -- external YouTube/Vimeo thumbnail
     <img
       src={fallback ? src : src.replace("hqdefault.jpg", "hq720.jpg")}
-      alt=""
+      alt={alt}
       loading="lazy"
       onError={() => setFallback(true)}
       onLoad={(e) => {
