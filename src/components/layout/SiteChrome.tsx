@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { logoFrom } from "@/components/layout/Logo";
 import { Header, HeaderShell } from "./Header";
 import { Footer } from "./Footer";
-import { Providers } from "./Providers";
+import { Providers, ScrollReset } from "./Providers";
 import { getAnalyticsSettings, getAppearance, getMenus, getSeoSettings, getServices, getSiteSettings } from "@/lib/content";
 import { resolveMenus } from "./nav";
 import { ThemeScript } from "./Theme";
@@ -33,6 +33,9 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
         })}
       />
       <Providers>
+        <Suspense fallback={null}>
+          <ScrollReset />
+        </Suspense>
         <Suspense fallback={<HeaderShell {...headerProps} pathname={null} />}>
           <Header {...headerProps} />
         </Suspense>
