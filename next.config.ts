@@ -1,12 +1,12 @@
 import type { NextConfig } from "next";
 
-/** Deployments built with NEXT_PUBLIC_ALLOW_INDEXING=false (e.g. a staging copy) tell search engines to drop every URL. */
-const noindexDeployment = process.env.NEXT_PUBLIC_ALLOW_INDEXING === "false";
-
 const nextConfig: NextConfig = {
   cacheComponents: true,
   async headers() {
-    return noindexDeployment ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }] : [];
+    const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
+    // The *.vercel.app addresses are copies of the real domains: keep them out of search results.
+    // Each project's own domains (jobithlal.com, wowworld.qa) follow Admin → SEO → "Allow indexing".
+    return [{ source: "/:path*", has: [{ type: "host", value: "(?<sub>.*)\\.vercel\\.app" }], headers: noindex }];
   },
   turbopack: {
     rules: {

@@ -7,7 +7,7 @@ import { VercelAnalytics } from "@/components/analytics/VercelAnalytics";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [site, seo] = await Promise.all([getSiteSettings(), getSeoSettings()]);
-  const indexable = seo.allowIndexing && process.env.NEXT_PUBLIC_ALLOW_INDEXING !== "false";
+  const indexable = seo.allowIndexing;
   const image = seo.shareImageUrl ?? "/og";
   return {
     metadataBase: new URL(seo.canonicalDomain || site.url),
