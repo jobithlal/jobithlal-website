@@ -21,6 +21,8 @@ export default async function SettingsPage() {
     Promise.resolve(null),
   ]);
   const logoAsset = site.logoImageUrl ? await db.mediaAsset.findFirst({ where: { url: site.logoImageUrl } }) : logo;
+  const darkAsset = site.logoDarkImageUrl ? await db.mediaAsset.findFirst({ where: { url: site.logoDarkImageUrl } }) : null;
+  const picked = (a: typeof darkAsset) => (a ? { id: a.id, url: a.url, posterUrl: a.posterUrl, type: a.type, alt: a.alt } : null);
   const canEdit = can(user.role, "settings:edit");
   const appearance = await getAppearance();
   return (
@@ -30,7 +32,7 @@ export default async function SettingsPage() {
         <GeneralForm
           canEdit={canEdit}
           storageReady={storageConfigured()}
-          v={{ ...site, logo: logoAsset ? { id: logoAsset.id, url: logoAsset.url, posterUrl: logoAsset.posterUrl, type: logoAsset.type, alt: logoAsset.alt } : null }}
+          v={{ ...site, logo: picked(logoAsset), logoDark: picked(darkAsset) }}
         />
         <AppearanceForm v={appearance} canEdit={canEdit} />
         <SocialForm canEdit={canEdit} links={socials.map((s) => ({ platform: s.platform, url: s.url ?? "", visible: s.visible }))} />

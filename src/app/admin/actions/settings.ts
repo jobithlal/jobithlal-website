@@ -20,6 +20,10 @@ export async function saveGeneralSettings(fd: FormData): Promise<ActionResult> {
     const logoAsset = logoUrl
       ? await requireDb().mediaAsset.findFirst({ where: { url: logoUrl }, select: { width: true, height: true } })
       : null;
+    const darkUrl = f.logoDarkUrl?.trim() || undefined;
+    const darkAsset = darkUrl
+      ? await requireDb().mediaAsset.findFirst({ where: { url: darkUrl }, select: { width: true, height: true } })
+      : null;
     const parsed = generalSchema.safeParse({
       name: f.name?.trim(),
       logoText: f.logoText?.trim(),
@@ -27,6 +31,9 @@ export async function saveGeneralSettings(fd: FormData): Promise<ActionResult> {
       logoImageUrl: logoUrl,
       logoImageWidth: logoAsset?.width ?? undefined,
       logoImageHeight: logoAsset?.height ?? undefined,
+      logoDarkImageUrl: darkUrl,
+      logoDarkImageWidth: darkAsset?.width ?? undefined,
+      logoDarkImageHeight: darkAsset?.height ?? undefined,
       logoSize: {
         desktop: Number(f["logoSize.desktop"]),
         mobile: Number(f["logoSize.mobile"]),

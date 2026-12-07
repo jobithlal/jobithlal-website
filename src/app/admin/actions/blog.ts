@@ -148,7 +148,7 @@ export async function saveBlogSettings(fd: FormData): Promise<ActionResult> {
     });
     await audit("blog.settings", { userId: user.id, details: { showInHeader: parsed.data.showInHeader, perPage: parsed.data.perPage } });
     bust();
-    return { ok: true, message: parsed.data.showInHeader ? "Saved. Blog now appears in the header menu." : "Saved. Blog is linked from the footer only." };
+    return { ok: true, message: "Blog settings saved." };
   });
 }
 

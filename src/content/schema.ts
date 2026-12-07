@@ -71,6 +71,10 @@ export const siteSettingsSchema = z.object({
   /** Natural pixel size of the logo image, so it always renders at its true aspect ratio. */
   logoImageWidth: z.number().int().positive().optional(),
   logoImageHeight: z.number().int().positive().optional(),
+  /** Optional logo used when the site is in dark mode (e.g. a white version). */
+  logoDarkImageUrl: z.string().optional(),
+  logoDarkImageWidth: z.number().int().positive().optional(),
+  logoDarkImageHeight: z.number().int().positive().optional(),
   /** Display heights (px) for an image logo. Width follows the image's aspect ratio. */
   logoSize: logoSizeSchema.default(LOGO_SIZE_DEFAULTS),
   tagline: z.string(),

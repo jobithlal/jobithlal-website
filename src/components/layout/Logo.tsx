@@ -9,6 +9,10 @@ export type LogoData = {
   imageUrl?: string;
   imageWidth?: number;
   imageHeight?: number;
+  /** Optional dark-mode version (e.g. white). */
+  darkImageUrl?: string;
+  darkImageWidth?: number;
+  darkImageHeight?: number;
   size?: LogoSize;
 };
 
@@ -20,9 +24,17 @@ export function logoFrom(site: SiteSettings): LogoData {
     imageUrl: site.logoImageUrl,
     imageWidth: site.logoImageWidth,
     imageHeight: site.logoImageHeight,
+    darkImageUrl: site.logoDarkImageUrl,
+    darkImageWidth: site.logoDarkImageWidth,
+    darkImageHeight: site.logoDarkImageHeight,
     size: site.logoSize,
   };
 }
+
+const IMG = "block h-[var(--logo-h-sm)] w-auto max-w-[min(62vw,22rem)] shrink-0 object-contain object-left md:h-[var(--logo-h)]";
+/** Dark is the default theme when <html> has no data-theme. */
+const DARK_HIDDEN = "[[data-theme=dark]_&]:hidden [:root:not([data-theme])_&]:hidden";
+const LIGHT_HIDDEN = "[[data-theme=light]_&]:hidden";
 
 /**
  * Site logo — an uploaded image or the text wordmark.
@@ -43,6 +55,8 @@ export function Logo({
   const size = logo.size ?? LOGO_SIZE_DEFAULTS;
   const w = logo.imageWidth ?? 400;
   const h = logo.imageHeight ?? 100;
+  const dw = logo.darkImageWidth ?? w;
+  const dh = logo.darkImageHeight ?? h;
   const subtitleOn = showSubtitle && !!logo.subtitle && (!logo.imageUrl || size.showSubtitle);
   const heights =
     variant === "footer"
@@ -57,16 +71,29 @@ export function Logo({
       style={heights as React.CSSProperties}
     >
       {logo.imageUrl ? (
-        <Image
-          src={logo.imageUrl}
-          alt={logo.text}
-          width={w}
-          height={h}
-          priority={variant === "header"}
-          sizes={`${Math.ceil((size.desktop * w) / h)}px`}
-          // Height is set; width follows the true ratio. object-contain guards against any distortion.
-          className="block h-[var(--logo-h-sm)] w-auto max-w-[min(62vw,22rem)] shrink-0 object-contain object-left md:h-[var(--logo-h)]"
-        />
+        <>
+          <Image
+            src={logo.imageUrl}
+            alt={logo.text}
+            width={w}
+            height={h}
+            priority={variant === "header"}
+            sizes={`${Math.ceil((size.desktop * w) / h)}px`}
+            // Height is set; width follows the true ratio. object-contain guards against any distortion.
+            className={cn(IMG, logo.darkImageUrl && DARK_HIDDEN)}
+          />
+          {logo.darkImageUrl && (
+            <Image
+              src={logo.darkImageUrl}
+              alt={logo.text}
+              width={dw}
+              height={dh}
+              priority={variant === "header"}
+              sizes={`${Math.ceil((size.desktop * dw) / dh)}px`}
+              className={cn(IMG, LIGHT_HIDDEN)}
+            />
+          )}
+        </>
       ) : (
         <span className="whitespace-nowrap font-display text-[1.35rem] font-bold tracking-[-0.02em] sm:text-2xl">
           <span className="mr-1 inline-block text-accent-fg transition-transform duration-500 ease-[var(--ease-out)] group-hover:rotate-12">/</span>

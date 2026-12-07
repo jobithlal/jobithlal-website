@@ -7,6 +7,7 @@ import { services as seedServices } from "@/content/services";
 import { projects as seedProjects } from "@/content/projects";
 import { categoryForService, inquiryValueForService } from "@/content/service-map";
 import { parseVideoLink } from "@/lib/video-embed";
+import { navItem, type HeroSide, type Menus } from "@/components/layout/nav";
 import { serviceOptions as legacyServiceOptions } from "@/lib/contact-schema";
 import {
   heroSchema,
@@ -169,6 +170,42 @@ export async function getHomeLayout() {
 export type TeamMember = { id: string; name: string; role: string; photo: Media };
 
 /** Visible team members for the /team page, in the admin's order. */
+/**
+ * Header, footer and header-button links from Admin → Menus. A location with no saved
+ * rows comes back undefined so the site keeps its default menu.
+ */
+export async function getMenus(): Promise<Partial<Menus> | null> {
+  "use cache";
+  cacheTag(TAGS.nav);
+  cacheLife("max");
+  return fromDb<Partial<Menus> | null>(
+    "menus",
+    async () => {
+      const rows = await db!.navigationItem.findMany({ orderBy: [{ location: "asc" }, { order: "asc" }] });
+      if (!rows.length) return null;
+      const of = (loc: "HEADER" | "FOOTER") => rows.filter((r) => r.location === loc);
+      const pick = (loc: "HEADER" | "FOOTER") =>
+        of(loc).length
+          ? of(loc)
+              .filter((r) => r.visible)
+              .map((r) =>
+                navItem(r.label, r.href, {
+                  newTab: r.newTab,
+                  ...(loc === "HEADER" ? { side: (["left", "right", "none"].includes(r.heroSide) ? r.heroSide : "left") as HeroSide, dropdown: r.dropdown } : {}),
+                }),
+              )
+          : undefined;
+      const cta = rows.find((r) => r.location === "HEADER_CTA");
+      return {
+        header: pick("HEADER"),
+        footer: pick("FOOTER"),
+        cta: cta ? { label: cta.label, href: cta.href, newTab: cta.newTab, hidden: !cta.visible } : undefined,
+      };
+    },
+    null,
+  );
+}
+
 export async function getTeam(): Promise<TeamMember[]> {
   "use cache";
   cacheTag(TAGS.team);

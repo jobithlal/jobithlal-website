@@ -10,6 +10,7 @@ const NAV_PERMS: [NavKey, Permission][] = [
   ["services", "content:view"],
   ["portfolio", "portfolio:view"],
   ["team", "content:view"],
+  ["menus", "content:view"],
   ["blog", "content:view"],
   ["media", "media:view"],
   ["inquiries", "inquiries:view"],

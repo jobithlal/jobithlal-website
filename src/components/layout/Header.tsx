@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, LayoutGroup, motion, useMotionValueEvent, useScroll } from "motion/react";
 import { ChevronDown, Menu, X, ArrowUpRight } from "lucide-react";
-import { blogNavItem, headerNav, mainNav } from "./nav";
+import { DEFAULT_CTA, defaultHeader, newTabProps, type NavCta, type NavItem } from "./nav";
 import { Logo, type LogoData } from "./Logo";
 import { ThemeToggle } from "./Theme";
 import { ButtonLink } from "@/components/ui/Button";
@@ -18,8 +18,9 @@ type HeaderProps = {
   services: ServiceLink[];
   /** Show the visitor light/dark switch (Admin → Settings → Appearance). */
   themeToggle?: boolean;
-  /** Show the Blog link in the main menu (Admin → Blog). */
-  showBlog?: boolean;
+  /** Header links and button (Admin → Menus). */
+  menu?: NavItem[];
+  cta?: NavCta;
   behavior?: "auto-hide" | "sticky";
 };
 
@@ -32,7 +33,7 @@ export function Header(props: HeaderProps) {
  * The header itself. `pathname` is passed in so a static copy (without the
  * active-page underline) can be prerendered as the Suspense fallback.
  */
-export function HeaderShell({ logo, services, themeToggle, showBlog = false, behavior = "auto-hide", pathname }: HeaderProps & { pathname: string | null }) {
+export function HeaderShell({ logo, services, themeToggle, menu = defaultHeader, cta = DEFAULT_CTA, behavior = "auto-hide", pathname }: HeaderProps & { pathname: string | null }) {
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -43,7 +44,8 @@ export function HeaderShell({ logo, services, themeToggle, showBlog = false, beh
   // so this header stays out of the way until the visitor scrolls past the hero.
   const [pastHero, setPastHero] = useState(false);
   const path = pathname ?? "";
-  const nav = headerNav(showBlog);
+  const nav = menu;
+  const sectionKey = nav.map((n) => n.section ?? "").join(",");
 
   useMotionValueEvent(scrollY, "change", (y) => {
     const prev = scrollY.getPrevious() ?? 0;
@@ -68,7 +70,7 @@ export function HeaderShell({ logo, services, themeToggle, showBlog = false, beh
   // Active section tracking on the homepage.
   useEffect(() => {
     if (!isHome) return;
-    const ids = mainNav.map((n) => n.section).filter(Boolean) as string[];
+    const ids = sectionKey.split(",").filter(Boolean);
     const els = ids.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
     const io = new IntersectionObserver(
       (entries) => {
@@ -78,7 +80,7 @@ export function HeaderShell({ logo, services, themeToggle, showBlog = false, beh
     );
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, [isHome]);
+  }, [isHome, sectionKey]);
 
   // Close the mobile menu after navigation (state-from-props pattern, no effect needed).
   const [prevPath, setPrevPath] = useState(path);
@@ -87,7 +89,7 @@ export function HeaderShell({ logo, services, themeToggle, showBlog = false, beh
     setOpen(false);
   }
 
-  const isActive = (n: (typeof mainNav)[number]) => {
+  const isActive = (n: NavItem) => {
     if (isHome) return n.section === activeSection;
     if (!n.match || n.match === "/") return false;
     return path.startsWith(n.match);
@@ -121,12 +123,12 @@ export function HeaderShell({ logo, services, themeToggle, showBlog = false, beh
 
             <nav aria-label="Main" className="hidden split:block">
               <ul className="flex items-center gap-0.5 rounded-full border border-line bg-bg/50 p-1 backdrop-blur-md">
-                {nav.map((n) =>
-                  n.label === "Services" ? (
-                    <ServicesDropdown key={n.label} item={n} services={services} active={isActive(n)} />
+                {nav.map((n, i) =>
+                  n.dropdown ? (
+                    <ServicesDropdown key={`${i}-${n.label}`} item={n} services={services} active={isActive(n)} />
                   ) : (
-                    <li key={n.label}>
-                      <NavLink href={n.href} active={isActive(n)}>
+                    <li key={`${i}-${n.label}`}>
+                      <NavLink href={n.href} active={isActive(n)} newTab={n.newTab}>
                         {n.label}
                       </NavLink>
                     </li>
@@ -139,9 +141,11 @@ export function HeaderShell({ logo, services, themeToggle, showBlog = false, beh
           {/* Right: matching pill with the main action and round icon buttons */}
           <div className="flex items-center gap-1 rounded-full border border-line bg-bg/50 p-1 backdrop-blur-md">
             <div className="hidden sm:block">
-              <ButtonLink href="/contact" className="h-11 px-7">
-                Start a project
-              </ButtonLink>
+              {!cta.hidden && (
+                <ButtonLink href={cta.href} className="h-11 px-7" {...newTabProps(cta.newTab)}>
+                  {cta.label}
+                </ButtonLink>
+              )}
             </div>
             {themeToggle && (
               <ThemeToggle className="size-11 border-transparent bg-fg/[0.06] hover:border-transparent hover:bg-fg/[0.12]" />
@@ -160,7 +164,7 @@ export function HeaderShell({ logo, services, themeToggle, showBlog = false, beh
         </div>
       </motion.header>
 
-      <MobileMenu open={open} onClose={() => setOpen(false)} services={services} isActive={isActive} nav={nav} />
+      <MobileMenu open={open} onClose={() => setOpen(false)} services={services} isActive={isActive} nav={nav} cta={cta} />
     </>
   );
 }
@@ -180,11 +184,13 @@ export function NavLink({
   href,
   active,
   pill = true,
+  newTab,
   className,
   children,
 }: {
   href: string;
   active: boolean;
+  newTab?: boolean;
   className?: string;
   /** Draw the filled active pill here (false when a parent draws it). */
   pill?: boolean;
@@ -193,6 +199,7 @@ export function NavLink({
   return (
     <Link
       href={href}
+      {...newTabProps(newTab)}
       aria-current={active ? "page" : undefined}
       className={cn(
         "relative block rounded-full px-[1.15rem] py-2.5 text-[0.84rem] font-semibold transition-colors",
@@ -212,7 +219,7 @@ export function ServicesDropdown({
   active,
   linkClassName,
 }: {
-  item: (typeof mainNav)[number];
+  item: NavItem;
   services: ServiceLink[];
   active: boolean;
   linkClassName?: string;
@@ -263,7 +270,7 @@ export function ServicesDropdown({
     >
       <div className="relative flex items-center rounded-full">
         {active && <ActivePill />}
-        <NavLink href={item.href} active={active} pill={false} className={linkClassName}>
+        <NavLink href={item.href} active={active} pill={false} newTab={item.newTab} className={linkClassName}>
           {item.label}
         </NavLink>
         <button
@@ -324,12 +331,14 @@ function MobileMenu({
   services,
   isActive,
   nav,
+  cta,
 }: {
   open: boolean;
   onClose: () => void;
   services: ServiceLink[];
-  isActive: (n: (typeof mainNav)[number]) => boolean;
-  nav: (typeof mainNav)[number][];
+  isActive: (n: NavItem) => boolean;
+  nav: NavItem[];
+  cta: NavCta;
 }) {
   const panel = useRef<HTMLDivElement>(null);
 
@@ -381,13 +390,14 @@ function MobileMenu({
             <ul className="space-y-2.5">
               {nav.map((n, i) => (
                 <motion.li
-                  key={n.label}
+                  key={`${i}-${n.label}`}
                   initial={{ opacity: 0, y: 24 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.18 + i * 0.05, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                 >
                   <Link
                     href={n.href}
+                    {...newTabProps(n.newTab)}
                     onClick={onClose}
                     aria-current={isActive(n) ? "page" : undefined}
                     className={cn(
@@ -409,7 +419,7 @@ function MobileMenu({
                       <ArrowUpRight className="size-4" aria-hidden />
                     </span>
                   </Link>
-                  {n.label === "Services" && (
+                  {n.dropdown && (
                     <ul className="flex flex-wrap gap-2 px-1 pb-1 pt-3">
                       {services.map((s) => (
                         <li key={s.slug}>
@@ -435,9 +445,11 @@ function MobileMenu({
             transition={{ delay: 0.5 }}
             className="container-x pb-10 pt-8"
           >
-            <ButtonLink href="/contact" magnetic={false} className="h-14 w-full" onClick={onClose}>
-              Start a project
-            </ButtonLink>
+            {!cta.hidden && (
+              <ButtonLink href={cta.href} magnetic={false} className="h-14 w-full" onClick={onClose} {...newTabProps(cta.newTab)}>
+                {cta.label}
+              </ButtonLink>
+            )}
           </motion.div>
         </motion.div>
       )}
@@ -455,34 +467,31 @@ function MobileMenu({
 export type SplitNavProps = {
   services: ServiceLink[];
   themeToggle?: boolean;
-  showBlog?: boolean;
+  menu?: NavItem[];
+  cta?: NavCta;
 };
 
 const PILL =
   "flex h-14 items-center rounded-full border border-line bg-elevated/70 p-1 shadow-[0_18px_40px_-30px_rgba(0,0,0,0.6)] backdrop-blur-md";
 const PILL_LINK = "px-3.5 2xl:px-[1.1rem]";
 
-/** Left half: Home, Services (with dropdown), Work and — when enabled — Blog. Contact lives in the right pill's CTA. */
-export function splitNavGroups(showBlog: boolean) {
-  const items = mainNav.filter((n) => n.label !== "Contact");
-  const left = items.slice(0, 3);
-  const right = items.slice(3);
-  if (showBlog) left.push(blogNavItem);
-  return { left, right };
+/** Hero pills: each link sits left, right or not at all (Admin → Menus → "Homepage hero"). */
+export function splitNavGroups(menu: NavItem[] = defaultHeader) {
+  return { left: menu.filter((n) => (n.side ?? "left") === "left"), right: menu.filter((n) => n.side === "right") };
 }
 
-export function SplitNavLeft({ services, showBlog = false }: SplitNavProps) {
-  const { left } = splitNavGroups(showBlog);
+export function SplitNavLeft({ services, menu }: SplitNavProps) {
+  const { left } = splitNavGroups(menu);
   return (
     <LayoutGroup id="hero-nav">
       <nav aria-label="Main" className="min-w-0">
         <ul className={cn(PILL, "justify-between gap-0.5")}>
           {left.map((n, i) =>
-            n.label === "Services" ? (
-              <ServicesDropdown key={n.label} item={n} services={services} active={false} linkClassName={PILL_LINK} />
+            n.dropdown ? (
+              <ServicesDropdown key={`${i}-${n.label}`} item={n} services={services} active={false} linkClassName={PILL_LINK} />
             ) : (
-              <li key={n.label}>
-                <NavLink href={n.href} active={i === 0} className={PILL_LINK}>
+              <li key={`${i}-${n.label}`}>
+                <NavLink href={n.href} active={i === 0} newTab={n.newTab} className={PILL_LINK}>
                   {n.label}
                 </NavLink>
               </li>
@@ -494,23 +503,25 @@ export function SplitNavLeft({ services, showBlog = false }: SplitNavProps) {
   );
 }
 
-export function SplitNavRight({ themeToggle, showBlog = false }: SplitNavProps) {
-  const { right } = splitNavGroups(showBlog);
+export function SplitNavRight({ themeToggle, menu, cta = DEFAULT_CTA }: SplitNavProps) {
+  const { right } = splitNavGroups(menu);
   return (
     <nav aria-label="More pages and contact" className="min-w-0">
       <ul className={cn(PILL, "gap-0.5")}>
-        {right.map((n) => (
-          <li key={n.label}>
-            <NavLink href={n.href} active={false} className={PILL_LINK}>
+        {right.map((n, i) => (
+          <li key={`${i}-${n.label}`}>
+            <NavLink href={n.href} active={false} newTab={n.newTab} className={PILL_LINK}>
               {n.label}
             </NavLink>
           </li>
         ))}
-        <li className="min-w-0 flex-1">
-          <ButtonLink href="/contact" magnetic={false} className="h-12 w-full whitespace-nowrap px-4 text-[0.7rem]">
-            Start a project
-          </ButtonLink>
-        </li>
+        {!cta.hidden && (
+          <li className="min-w-0 flex-1">
+            <ButtonLink href={cta.href} magnetic={false} className="h-12 w-full whitespace-nowrap px-4 text-[0.7rem]" {...newTabProps(cta.newTab)}>
+              {cta.label}
+            </ButtonLink>
+          </li>
+        )}
         {themeToggle && (
           <li>
             <ThemeToggle className="size-12 border-transparent bg-fg/[0.06] hover:border-transparent hover:bg-fg/[0.12]" />

@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { Mail, MapPin, MessageCircle } from "lucide-react";
-import { footerNav } from "./nav";
+import { defaultFooter, newTabProps, type NavItem } from "./nav";
 import { Logo, logoFrom } from "./Logo";
 import { BackToTop, CopyrightYear } from "./FooterClient";
 import { CookieSettingsButton } from "@/components/analytics/Analytics";
 import type { SiteSettings, Service } from "@/content/schema";
 import { formatPhone, whatsappLink } from "@/lib/utils";
 
-export function Footer({ site, services, cookieSettings = false }: { site: SiteSettings; services: Service[]; cookieSettings?: boolean }) {
+export function Footer({ site, services, links = defaultFooter, cookieSettings = false }: { site: SiteSettings; services: Service[]; links?: NavItem[]; cookieSettings?: boolean }) {
   const socials = site.socials.filter((s) => s.url);
   return (
     <footer className="relative border-t border-line bg-bg">
@@ -36,9 +36,9 @@ export function Footer({ site, services, cookieSettings = false }: { site: SiteS
         </div>
 
         <FooterCol title="Navigate" className="md:col-span-2 md:col-start-6">
-          {footerNav.map((n) => (
-            <li key={n.label}>
-              <Link href={n.href} className="link-underline hover:text-fg">
+          {links.map((n, i) => (
+            <li key={`${i}-${n.label}`}>
+              <Link href={n.href} {...newTabProps(n.newTab)} className="link-underline hover:text-fg">
                 {n.label}
               </Link>
             </li>

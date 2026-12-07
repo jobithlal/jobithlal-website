@@ -120,7 +120,7 @@ export function Hero({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, ease, delay: 0.1 }}
             >
-              <SplitNavLeft services={nav.services} showBlog={nav.showBlog} />
+              <SplitNavLeft services={nav.services} menu={nav.menu} />
             </motion.div>
             <motion.div
               className="relative z-30 hidden [grid-area:rnav] split:block"
@@ -128,7 +128,7 @@ export function Hero({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, ease, delay: 0.18 }}
             >
-              <SplitNavRight services={nav.services} themeToggle={nav.themeToggle} showBlog={nav.showBlog} />
+              <SplitNavRight services={nav.services} themeToggle={nav.themeToggle} menu={nav.menu} cta={nav.cta} />
             </motion.div>
           </>
         )}

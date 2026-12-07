@@ -349,10 +349,19 @@ export function DeleteArticleButton({ id, title, afterDelete }: { id: string; ti
 export function BlogSettingsForm({ v, canEdit }: { v: BlogSettings; canEdit: boolean }) {
   const { formProps, pending, errors: e } = useActionForm(saveBlogSettings, { trackDirty: true });
   return (
-    <Card title="Blog page" description="The blog is linked from the website footer. Switch on the header link when you’re ready.">
+    <Card title="Blog page" description="Settings for the /blog page.">
       <form {...formProps}>
         <fieldset disabled={!canEdit} className="space-y-4">
-          <Toggle label="Show Blog in the header menu" name="showInHeader" defaultChecked={v.showInHeader} hint="Off: Blog is linked from the footer only." />
+          <Toggle label="Show Blog in the header menu" name="showInHeader" defaultChecked={v.showInHeader} hint={
+              <>
+                Applies to the built-in menu. Once you save menus in{" "}
+                <a href="/admin/menus" className="text-accent hover:underline">
+                  Menus
+                </a>
+                , add or hide the Blog link there.
+              </>
+            }
+          />
           <Input label="Eyebrow" name="heroEyebrow" defaultValue={v.heroEyebrow} errors={e.heroEyebrow} />
           <Input label="Heading" name="heroTitle" defaultValue={v.heroTitle} errors={e.heroTitle} hint="The last word or two are highlighted." />
           <Textarea label="Introduction" name="heroIntro" rows={3} defaultValue={v.heroIntro} errors={e.heroIntro} hint="Also used as the blog page’s meta description." />

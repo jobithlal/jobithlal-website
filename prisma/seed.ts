@@ -40,16 +40,7 @@ async function main() {
     await db.socialLink.upsert({ where: { platform: s.platform }, create: { platform: s.platform, url: s.url ?? null, order: i }, update: {} });
   }
 
-  if ((await db.navigationItem.count()) === 0) {
-    const header = ["Home:/#top", "Services:/#services", "Work:/#work", "Process:/#process", "About:/#about", "Contact:/#contact"];
-    const footer = ["Home:/", "Services:/#services", "Work:/work", "About:/about", "Contact:/contact"];
-    await db.navigationItem.createMany({
-      data: [
-        ...header.map((h, order) => ({ location: "HEADER" as const, label: h.split(":")[0], href: h.slice(h.indexOf(":") + 1), order })),
-        ...footer.map((h, order) => ({ location: "FOOTER" as const, label: h.split(":")[0], href: h.slice(h.indexOf(":") + 1), order })),
-      ],
-    });
-  }
+  // Menus: no rows = the site's built-in menus; Admin → Menus saves the first custom set.
 
   // Homepage as ordered, validated sections.
   const page = await db.page.upsert({

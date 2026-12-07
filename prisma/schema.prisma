@@ -154,6 +154,7 @@ model EmailTemplate {
 enum NavLocation {
   HEADER
   FOOTER
+  HEADER_CTA
 }
 
 model NavigationItem {
@@ -163,6 +164,12 @@ model NavigationItem {
   href       String
   order      Int         @default(0)
   visible    Boolean     @default(true)
+  /// Open in a new browser tab.
+  newTab     Boolean     @default(false)
+  /// Header only: which pill of the homepage hero it sits in ("left", "right" or "none").
+  heroSide   String      @default("left")
+  /// Header only: show the services list as a dropdown under this link.
+  dropdown   Boolean     @default(false)
 
   @@index([location, order])
 }
