@@ -28,7 +28,9 @@ export default async function EditSectionPage({ params }: PageProps<"/admin/cont
     key === "hero" ? bundle.hero : key === "ticker" ? bundle.ticker : (bundle.home as Record<string, unknown>)[key];
 
   // Resolve stored media URLs back to library items for the pickers.
-  const urls = JSON.stringify(data).match(/https:\/\/[^"]+\.public\.blob\.vercel-storage\.com[^"]*/g) ?? [];
+  // Uploaded files (Blob URLs) and files shipped with the site ("/hero/…") both count, so
+  // a built-in hero video shows in its field and isn't dropped on the next save.
+  const urls = [...new Set(JSON.stringify(data).match(/"(https:\/\/[^"]+\.public\.blob\.vercel-storage\.com[^"]*|\/[\w./-]+\.(?:mp4|webm|mov|m4v|jpe?g|png|webp|avif|gif|svg))"/gi) ?? [])].map((u) => u.slice(1, -1));
   const assets = urls.length ? await db.mediaAsset.findMany({ where: { OR: [{ url: { in: urls } }, { posterUrl: { in: urls } }] } }) : [];
   const media: Record<string, PickedMedia> = {};
   for (const a of assets) {
