@@ -3,6 +3,7 @@ import "@fontsource-variable/space-grotesk";
 import "@fontsource-variable/inter";
 import "./globals.css";
 import { getSeoSettings, getSiteSettings } from "@/lib/content";
+import { brandName } from "@/lib/seo";
 import { VercelAnalytics } from "@/components/analytics/VercelAnalytics";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,9 +12,9 @@ export async function generateMetadata(): Promise<Metadata> {
   const image = seo.shareImageUrl ?? "/og";
   return {
     metadataBase: new URL(seo.canonicalDomain || site.url),
-    title: { default: seo.defaultTitle, template: `%s | ${seo.siteName}` },
+    title: { default: seo.defaultTitle, template: `%s | ${brandName(seo.siteName)}` },
     description: seo.defaultDescription,
-    applicationName: seo.siteName,
+    applicationName: brandName(seo.siteName),
     authors: [{ name: "Jobith Lal", url: site.url }],
     alternates: { canonical: "/" },
     openGraph: {

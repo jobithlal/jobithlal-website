@@ -61,7 +61,7 @@ export async function submitInquiry(_prev: ContactState, formData: FormData): Pr
   }
 
   const raw = Object.fromEntries(
-    ["name", "email", "service", "details", "company", "phone", "budget", "timeline", "sourcePage"].map((k) => [k, String(formData.get(k) ?? "")]),
+    ["name", "email", "service", "details", "company", "phone", "budget", "timeline", "sourcePage", "landingPage", "referrer", "utmSource", "utmMedium", "utmCampaign"].map((k) => [k, String(formData.get(k) ?? "")]),
   );
   const parsed = inquirySchema.safeParse(raw);
   if (!parsed.success) {
@@ -91,6 +91,11 @@ export async function submitInquiry(_prev: ContactState, formData: FormData): Pr
           timeline: data.timeline,
           details: data.details,
           sourcePage: data.sourcePage,
+          landingPage: data.landingPage,
+          referrer: data.referrer,
+          utmSource: data.utmSource,
+          utmMedium: data.utmMedium,
+          utmCampaign: data.utmCampaign,
           submissionKey: key,
           ipHash: hashIp(ip),
           adminEmailStatus: (await emailConfigured()) ? "PENDING" : "NOT_CONFIGURED",
@@ -129,6 +134,9 @@ export async function submitInquiry(_prev: ContactState, formData: FormData): Pr
     ["Budget", data.budget],
     ["Timeline", data.timeline],
     ["Source page", data.sourcePage],
+    ["Landing page", data.landingPage],
+    ["Referrer", data.referrer],
+    ["Campaign", [data.utmSource, data.utmMedium, data.utmCampaign].filter(Boolean).join(" / ") || undefined],
   ];
   const table = rows
     .filter(([, v]) => v)

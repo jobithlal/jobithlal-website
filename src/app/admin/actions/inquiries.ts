@@ -19,6 +19,18 @@ export async function setInquiryStatus(inquiryId: string, status: string): Promi
   });
 }
 
+/** Manual lead review: "yes" = qualified, "no" = not a fit / spam, "" = not reviewed. */
+export async function setInquiryQualified(inquiryId: string, value: string): Promise<ActionResult> {
+  return guarded("inquiries:manage", async (user) => {
+    const v = z.enum(["yes", "no", ""]).parse(value);
+    const qualified = v === "" ? null : v === "yes";
+    const row = await requireDb().inquiry.update({ where: { id: id.parse(inquiryId) }, data: { qualified } });
+    await audit("inquiry.qualified", { userId: user.id, entity: "Inquiry", entityId: row.id, details: { qualified } });
+    refresh();
+    return { ok: true, message: qualified === null ? "Marked as not reviewed." : qualified ? "Marked as a qualified lead." : "Marked as not qualified." };
+  });
+}
+
 export async function setInquiryRead(inquiryId: string, read: boolean): Promise<ActionResult> {
   return guarded("inquiries:manage", async () => {
     await requireDb().inquiry.update({ where: { id: id.parse(inquiryId) }, data: { readAt: read ? new Date() : null } });

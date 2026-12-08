@@ -62,7 +62,7 @@ export async function Contact({
   const showForm = on("form");
   const serviceOptions = await getServiceOptions();
   return (
-    <section id="contact" aria-labelledby="contact-heading" className="section-y relative">
+    <section id="contact" data-region="contact" aria-labelledby="contact-heading" className="section-y relative">
       <div className="container-x grid gap-14 lg:grid-cols-12 lg:gap-16">
         <div className={showForm ? "lg:col-span-5" : "lg:col-span-8"}>
           <Reveal>

@@ -35,7 +35,10 @@ export default async function InquiryPage({ params }: PageProps<"/admin/inquirie
     ["Budget", inq.budget],
     ["Timeline", inq.timeline],
     ["Received", dateFmt.format(inq.createdAt)],
-    ["Source page", inq.sourcePage],
+    ["Form page", inq.sourcePage],
+    ["Landing page", inq.landingPage],
+    ["Referrer", inq.referrer ?? (inq.landingPage ? "Direct / unknown" : null)],
+    ["Campaign", [inq.utmSource, inq.utmMedium, inq.utmCampaign].filter(Boolean).join(" / ") || null],
   ];
 
   return (
@@ -82,6 +85,7 @@ export default async function InquiryPage({ params }: PageProps<"/admin/inquirie
               inquiryId={inq.id}
               status={inq.status}
               read={Boolean(inq.readAt)}
+              qualified={inq.qualified}
               canManage={manage}
               canDelete={can(user.role, "inquiries:delete")}
             />

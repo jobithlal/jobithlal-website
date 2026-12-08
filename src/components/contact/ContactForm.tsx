@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { CheckCircle2, Loader2, Mail, MessageCircle, AlertTriangle } from "lucide-react";
 import { submitInquiry } from "@/app/actions/contact";
 import { track } from "@/components/analytics/Analytics";
+import { readAttribution } from "@/lib/attribution";
 import { budgetOptions, timelineOptions, type ContactState } from "@/lib/contact-schema";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
@@ -35,10 +36,18 @@ export function ContactForm({ serviceOptions }: { serviceOptions: Option[] }) {
   }, []);
 
   const lastService = useRef("");
+  const leadSent = useRef(false);
   useEffect(() => {
     if (state.status !== "idle") statusRef.current?.focus();
-    // Conversion event (only sent if the visitor accepted analytics).
-    if (state.status === "success") track("contact_submit", { service: lastService.current });
+    // Analytics (only sent if the visitor accepted analytics). No names, emails, phone numbers or message text.
+    if (state.status === "success" && !leadSent.current) {
+      // Fired once, only after the server confirmed the enquiry was saved or delivered.
+      leadSent.current = true;
+      const a = readAttribution();
+      track("generate_lead", { service: lastService.current, form_location: window.location.pathname, landing_page: a.landingPage });
+    } else if (state.status === "invalid" || state.status === "error" || state.status === "unavailable") {
+      track("contact_form_error", { error_type: state.status, service: lastService.current || undefined });
+    }
   }, [state]);
 
   const errors = state.status === "invalid" ? state.fieldErrors : {};
@@ -70,11 +79,13 @@ export function ContactForm({ serviceOptions }: { serviceOptions: Option[] }) {
         const fd = new FormData(e.currentTarget);
         fd.set("startedAt", String(startedAt.current));
         fd.set("sourcePage", window.location.pathname);
+        const a = readAttribution();
+        for (const k of ["landingPage", "referrer", "utmSource", "utmMedium", "utmCampaign"] as const) if (a[k]) fd.set(k, a[k]!);
         lastService.current = String(fd.get("service") ?? "");
         fd.set("submissionKey", submissionKey.current);
         startTransition(() => action(fd));
       }}
-      noValidate className="space-y-5" aria-describedby="form-status">
+      noValidate id="contact-form" className="scroll-mt-28 space-y-5" aria-describedby="form-status">
       {/* Honeypot — hidden from people and assistive tech */}
       <div aria-hidden className="absolute left-[-10000px] top-auto h-px w-px overflow-hidden">
         <label>
@@ -85,8 +96,6 @@ export function ContactForm({ serviceOptions }: { serviceOptions: Option[] }) {
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Full name" name="name" required autoComplete="name" errors={errors.name} />
         <Field label="Email address" name="email" type="email" required autoComplete="email" errors={errors.email} />
-        <Field label="Company name" name="company" autoComplete="organization" errors={errors.company} />
-        <Field label="Phone / WhatsApp" name="phone" type="tel" autoComplete="tel" errors={errors.phone} />
       </div>
 
       <SelectField label="Service interested in" name="service" required errors={errors.service} defaultValue={defaultService} key={defaultService}>
@@ -100,22 +109,34 @@ export function ContactForm({ serviceOptions }: { serviceOptions: Option[] }) {
         ))}
       </SelectField>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <SelectField label="Budget range" name="budget" errors={errors.budget} defaultValue="">
-          <option value="">Select (optional)</option>
-          {budgetOptions.map((o) => (
-            <option key={o}>{o}</option>
-          ))}
-        </SelectField>
-        <SelectField label="Expected timeline" name="timeline" errors={errors.timeline} defaultValue="">
-          <option value="">Select (optional)</option>
-          {timelineOptions.map((o) => (
-            <option key={o}>{o}</option>
-          ))}
-        </SelectField>
-      </div>
+      <Field label="Project details" name="details" required textarea errors={errors.details} placeholder="What do you need, where will it be used, and roughly when?" />
 
-      <Field label="Project details" name="details" required textarea errors={errors.details} placeholder="Goals, audience, deliverables, references…" />
+      {/* Optional details stay collapsed so the form is short; opened automatically if one of them has an error. */}
+      <details
+        className="group rounded-2xl border border-line bg-bg-2/40 [&_summary::-webkit-details-marker]:hidden"
+        open={Boolean(errors.company || errors.phone || errors.budget || errors.timeline) || undefined}
+      >
+        <summary className="flex min-h-12 cursor-pointer select-none items-center justify-between gap-4 rounded-2xl px-5 py-3 text-sm font-semibold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          Add phone, company, budget or timeline (optional)
+          <span aria-hidden className="text-accent-fg transition-transform group-open:rotate-180">▾</span>
+        </summary>
+        <div className="grid gap-5 px-5 pb-5 pt-1 sm:grid-cols-2">
+          <Field label="Phone / WhatsApp" name="phone" type="tel" autoComplete="tel" errors={errors.phone} />
+          <Field label="Company name" name="company" autoComplete="organization" errors={errors.company} />
+          <SelectField label="Budget range" name="budget" errors={errors.budget} defaultValue="">
+            <option value="">Select (optional)</option>
+            {budgetOptions.map((o) => (
+              <option key={o}>{o}</option>
+            ))}
+          </SelectField>
+          <SelectField label="Expected timeline" name="timeline" errors={errors.timeline} defaultValue="">
+            <option value="">Select (optional)</option>
+            {timelineOptions.map((o) => (
+              <option key={o}>{o}</option>
+            ))}
+          </SelectField>
+        </div>
+      </details>
 
       <div id="form-status" ref={statusRef} tabIndex={-1} aria-live="polite" className="outline-none">
         <AnimatePresence>

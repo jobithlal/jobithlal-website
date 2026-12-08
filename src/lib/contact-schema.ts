@@ -26,6 +26,15 @@ const optional = (max: number) =>
     .transform((v) => (v === "" ? undefined : v))
     .optional();
 
+const attr = (ok: (v: string) => boolean = () => true) =>
+  z
+    .string()
+    .optional()
+    .transform((v) => {
+      const t = (v ?? "").trim().slice(0, 300);
+      return t && ok(t) ? t : undefined;
+    });
+
 export const inquirySchema = z.object({
   name: z.string().trim().min(2, "Please enter your full name.").max(120),
   email: z.string().trim().toLowerCase().email("Please enter a valid email address.").max(200),
@@ -36,6 +45,13 @@ export const inquirySchema = z.object({
   budget: z.enum(budgetOptions).optional().or(z.literal("").transform(() => undefined)),
   timeline: z.enum(timelineOptions).optional().or(z.literal("").transform(() => undefined)),
   sourcePage: z.string().max(300).optional(),
+  // First-touch attribution (paths, hosts and utm tags only — see lib/attribution).
+  // Never blocks a submission: anything malformed is simply dropped.
+  landingPage: attr((v) => v.startsWith("/")),
+  referrer: attr((v) => /^[a-z0-9.-]+(:\d+)?$/i.test(v)),
+  utmSource: attr(),
+  utmMedium: attr(),
+  utmCampaign: attr(),
 });
 
 export type Inquiry = z.infer<typeof inquirySchema>;
