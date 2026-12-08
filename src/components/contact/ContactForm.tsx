@@ -8,7 +8,7 @@ import { track } from "@/components/analytics/Analytics";
 import { readAttribution } from "@/lib/attribution";
 import { budgetOptions, timelineOptions, type ContactState } from "@/lib/contact-schema";
 import { Button } from "@/components/ui/Button";
-import { cn } from "@/lib/utils";
+import { cn, whatsappLink } from "@/lib/utils";
 
 const initial: ContactState = { status: "idle" };
 
@@ -20,8 +20,25 @@ function newKey() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Math.random()).slice(2);
 }
 
-export function ContactForm({ serviceOptions }: { serviceOptions: Option[] }) {
-  const [state, action, pending] = useActionState(submitInquiry, initial);
+export function ContactForm({ serviceOptions, direct }: { serviceOptions: Option[]; direct: { email: string; whatsapp: string } }) {
+  // A dropped connection must not replace the page with the error screen and lose what was typed:
+  // it becomes a normal "couldn't send" state with direct email/WhatsApp links.
+  const [state, action, pending] = useActionState(async (prev: ContactState, fd: FormData): Promise<ContactState> => {
+    try {
+      return await submitInquiry(prev, fd);
+    } catch {
+      // Keep what the visitor typed in the direct-message fallbacks (composed on their device only).
+      const body = [String(fd.get("name") ?? ""), String(fd.get("details") ?? "")].filter(Boolean).join("\n\n");
+      return {
+        status: "error",
+        message: "I couldn't reach the server — please check your connection and try again, or send your message by email or WhatsApp.",
+        fallback: {
+          mailto: `mailto:${direct.email}?subject=${encodeURIComponent("Project inquiry")}&body=${encodeURIComponent(body)}`,
+          whatsapp: whatsappLink(direct.whatsapp, `Hi Jobith, I'd like to discuss a project.\n\n${body}`),
+        },
+      };
+    }
+  }, initial);
   const formRef = useRef<HTMLFormElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
   const startedAt = useRef(0);

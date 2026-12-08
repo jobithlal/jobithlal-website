@@ -85,7 +85,7 @@ export async function Contact({
         {showForm && (
         <Reveal delay={0.1} className="lg:col-span-7">
           <div className="rounded-[calc(var(--radius-card)+6px)] border border-line bg-card/40 p-5 sm:p-8 lg:p-10">
-            <ContactForm serviceOptions={serviceOptions} />
+            <ContactForm serviceOptions={serviceOptions} direct={{ email: site.email, whatsapp: site.whatsapp }} />
           </div>
         </Reveal>
         )}
