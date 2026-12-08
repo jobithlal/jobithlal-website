@@ -3,7 +3,7 @@ import { MaskLines, Reveal } from "@/components/ui/Reveal";
 import { ButtonLink } from "@/components/ui/Button";
 import { shown } from "@/content/visibility";
 
-export function FinalCta({ content }: { content: HomeContent["finalCta"] }) {
+export function FinalCta({ content, whatsapp }: { content: HomeContent["finalCta"]; whatsapp?: { href: string; label: string } }) {
   const on = (k: string) => shown(content.hidden, k);
   return (
     <section aria-labelledby="cta-heading" className="px-3 py-6 sm:px-5">
@@ -26,6 +26,17 @@ export function FinalCta({ content }: { content: HomeContent["finalCta"] }) {
                   <ButtonLink href={content.cta.href} variant="dark" className="w-full sm:w-auto">
                     {content.cta.label}
                   </ButtonLink>
+                  {whatsapp && (
+                    <a
+                      href={whatsapp.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-track-label="final_cta"
+                      className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border-2 border-black/80 px-6 font-semibold text-ink transition-colors hover:bg-black hover:text-accent sm:ml-3 sm:mt-0 sm:w-auto"
+                    >
+                      {whatsapp.label}
+                    </a>
+                  )}
                 </div>
               )}
             </div>

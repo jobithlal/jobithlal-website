@@ -58,6 +58,21 @@ function loadGtag(id: string) {
   document.head.appendChild(s);
 }
 
+/** "whatsapp" | "email" | "phone" for contact links, null for anything else. */
+export function contactMethod(href: string): "whatsapp" | "email" | "phone" | null {
+  if (href.startsWith("mailto:")) return "email";
+  if (href.startsWith("tel:")) return "phone";
+  try {
+    const h = new URL(href).hostname;
+    if (h === "wa.me" || h === "api.whatsapp.com" || h === "web.whatsapp.com") return "whatsapp";
+  } catch {
+    /* relative or invalid URL */
+  }
+  return null;
+}
+
+const serviceFromPath = (p: string) => p.match(/^\/services\/([^/]+)/)?.[1];
+
 /** Send a GA4 event if analytics is active; a no-op otherwise. */
 export function track(event: string, params: Record<string, string | number | undefined> = {}) {
   if (loaded && window.gtag) window.gtag("event", event, params);
@@ -95,7 +110,21 @@ export function Analytics({ measurementId, requireConsent }: { measurementId: st
   useEffect(() => {
     if (consent !== "granted") return;
     const onClick = (e: MouseEvent) => {
-      const el = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-track]");
+      const target = e.target as HTMLElement | null;
+      // Contact intent: any WhatsApp, email or phone link anywhere on the site. Only the method, page
+      // and service are sent — never the number, address or the prefilled message.
+      const a = target?.closest<HTMLAnchorElement>("a[href]");
+      const method = a ? contactMethod(a.href) : null;
+      if (a && method) {
+        track("contact_intent", {
+          method,
+          page_path: window.location.pathname,
+          service: a.closest<HTMLElement>("[data-service]")?.dataset.service ?? serviceFromPath(window.location.pathname),
+          link_location: a.dataset.trackLabel ?? a.closest<HTMLElement>("[data-region]")?.dataset.region,
+        });
+        return;
+      }
+      const el = target?.closest<HTMLElement>("[data-track]");
       if (!el) return;
       track(el.dataset.track!, { label: el.dataset.trackLabel ?? el.textContent?.trim().slice(0, 80), page_path: window.location.pathname });
     };

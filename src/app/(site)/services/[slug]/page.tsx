@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Check } from "lucide-react";
-import { getHome, getProjectsForService, getService, getServices } from "@/lib/content";
+import { getHome, getProjectsForService, getService, getServices, getSiteSettings } from "@/lib/content";
+import { inquiryValueForService } from "@/content/service-map";
+import { whatsappLink } from "@/lib/utils";
 import { breadcrumbJsonLd, faqJsonLd, JsonLd, seoMetadata, serviceJsonLd } from "@/lib/seo";
 import { PageHero } from "@/components/ui/PageHero";
 import { ButtonLink } from "@/components/ui/Button";
@@ -30,7 +32,13 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
   const { slug } = await params;
   const service = await getService(slug);
   if (!service) notFound();
-  const [projects, home, all] = await Promise.all([getProjectsForService(service.slug), getHome(), getServices()]);
+  const [projects, home, all, site] = await Promise.all([getProjectsForService(service.slug), getHome(), getServices(), getSiteSettings()]);
+  // Service-specific enquiry paths: the form opens with this service selected, and the WhatsApp
+  // message names it. Only a plain "/contact" link is rewritten; custom CTA links are kept as set.
+  const cta = { ...service.cta, href: /^\/contact\/?$/.test(service.cta.href) ? `/contact?service=${encodeURIComponent(inquiryValueForService(service.slug))}#contact-form` : service.cta.href };
+  const wa = site.whatsapp
+    ? { href: whatsappLink(site.whatsapp, `Hi Jobith, I found your ${service.shortTitle} page and I'd like to discuss a project.`), label: "WhatsApp me" }
+    : undefined;
   const others = all.filter((s) => s.slug !== service.slug);
   const p = service.page;
   const on = (k: string) => shown(p.hidden, k);
@@ -39,7 +47,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
   const faqs = on("faqs") ? visibleItems(p.faqs) : [];
 
   return (
-    <>
+    <div data-service={service.slug} className="contents">
       <JsonLd data={serviceJsonLd(service)} />
       {faqs.length > 0 && <JsonLd data={faqJsonLd(faqs)} />}
       <JsonLd
@@ -59,7 +67,18 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
         actions={
           on("cta") || features.length > 0 || on("intro") ? (
             <>
-              {on("cta") && <ButtonLink href={service.cta.href}>{service.cta.label}</ButtonLink>}
+              {on("cta") && <ButtonLink href={cta.href}>{cta.label}</ButtonLink>}
+              {on("cta") && wa && (
+                <a
+                  href={wa.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-track-label="service_hero"
+                  className="inline-flex min-h-12 items-center justify-center rounded-full border border-line px-6 font-semibold text-fg transition-colors hover:border-accent"
+                >
+                  {wa.label}
+                </a>
+              )}
               {(features.length > 0 || on("intro")) && (
                 <ButtonLink href="#features" variant="ghost" icon="none">
                   What&apos;s included
@@ -185,7 +204,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
       </section>
       )}
 
-      {on("finalCta") && <FinalCta content={{ ...home.finalCta, cta: service.cta }} />}
+      {on("finalCta") && <FinalCta content={{ ...home.finalCta, cta }} whatsapp={wa} />}
 
       {/* Other services */}
       {on("others") && others.length > 0 && (
@@ -207,6 +226,6 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
         </div>
       </section>
       )}
-    </>
+    </div>
   );
 }

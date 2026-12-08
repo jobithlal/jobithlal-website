@@ -10,7 +10,7 @@ import { formatPhone, whatsappLink } from "@/lib/utils";
 export function Footer({ site, services, links = defaultFooter, cookieSettings = false }: { site: SiteSettings; services: Service[]; links?: NavItem[]; cookieSettings?: boolean }) {
   const socials = site.socials.filter((s) => s.url);
   return (
-    <footer className="relative border-t border-line bg-bg">
+    <footer data-region="footer" className="relative border-t border-line bg-bg">
       <div className="container-x grid grid-cols-2 gap-x-6 gap-y-12 py-16 md:grid-cols-12 md:gap-12 md:py-20">
         <div className="col-span-2 md:col-span-4">
           <Logo logo={logoFrom(site)} variant="footer" />
