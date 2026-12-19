@@ -106,17 +106,18 @@ export async function setSectionVisible(key: string, visible: boolean): Promise<
   });
 }
 
-export async function moveSection(key: string, dir: "up" | "down"): Promise<ActionResult> {
+/** Save the homepage section order after a drag-and-drop (the full list of section keys, top to bottom). */
+export async function reorderSections(keys: string[]): Promise<ActionResult> {
   return guarded("content:publish", async (user) => {
+    const order = z.array(z.string().max(60)).max(100).parse(keys);
     const page = await homePage();
-    const list = [...page.sections];
-    const i = list.findIndex((s) => s.key === key);
-    const j = dir === "up" ? i - 1 : i + 1;
-    if (i < 0 || j < 0 || j >= list.length) return { ok: true };
-    [list[i], list[j]] = [list[j], list[i]];
+    const current = page.sections.map((s) => s.key);
+    if (order.length !== current.length || current.some((k) => !order.includes(k))) {
+      return { ok: false, error: "The sections changed in the meantime — reload the page and try again." };
+    }
     const db = requireDb();
-    await db.$transaction(list.map((s, order) => db.pageSection.update({ where: { id: s.id }, data: { order } })));
-    await audit("content.section.reordered", { userId: user.id, entity: "Page", entityId: page.id, details: { key, dir } });
+    await db.$transaction(order.map((k, i) => db.pageSection.update({ where: { id: page.sections.find((s) => s.key === k)!.id }, data: { order: i } })));
+    await audit("content.section.reordered", { userId: user.id, entity: "Page", entityId: page.id, details: { order } });
     updateTag(TAGS.home);
     refresh();
     return { ok: true };

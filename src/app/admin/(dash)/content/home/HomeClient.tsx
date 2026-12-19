@@ -1,8 +1,8 @@
 "use client";
 
 import { useTransition } from "react";
-import { ArrowDown, ArrowUp, Eye, EyeOff } from "lucide-react";
-import { moveSection, publishAllDrafts, restoreRevision, setSectionVisible } from "@/app/admin/actions/content";
+import { Eye, EyeOff } from "lucide-react";
+import { publishAllDrafts, restoreRevision, setSectionVisible } from "@/app/admin/actions/content";
 import { Btn, ConfirmButton, useToast } from "@/components/admin/kit";
 
 type R = { ok: boolean; message?: string; error?: string };
@@ -18,18 +18,12 @@ function useRun() {
   return { pending, run };
 }
 
-export function SectionRowControls({ sectionKey, visible, first, last }: { sectionKey: string; visible: boolean; first: boolean; last: boolean }) {
+export function SectionRowControls({ sectionKey, visible }: { sectionKey: string; visible: boolean }) {
   const { pending, run } = useRun();
   return (
     <div className="flex gap-1">
       <Btn type="button" variant="ghost" className="h-9 px-2" disabled={pending} aria-label={visible ? "Hide section" : "Show section"} onClick={() => run(setSectionVisible(sectionKey, !visible))}>
         {visible ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
-      </Btn>
-      <Btn type="button" variant="ghost" className="h-9 px-2" disabled={first || pending} aria-label="Move up" onClick={() => run(moveSection(sectionKey, "up"))}>
-        <ArrowUp className="size-4" />
-      </Btn>
-      <Btn type="button" variant="ghost" className="h-9 px-2" disabled={last || pending} aria-label="Move down" onClick={() => run(moveSection(sectionKey, "down"))}>
-        <ArrowDown className="size-4" />
       </Btn>
     </div>
   );

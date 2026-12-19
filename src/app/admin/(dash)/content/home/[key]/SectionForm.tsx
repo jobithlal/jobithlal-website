@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
+import { DragHandle, SortableItem, SortableList, arrayMove, rowKey } from "@/components/admin/Sortable";
 import { discardDraft, saveSection } from "@/app/admin/actions/content";
 import { Btn, Card, ConfirmButton, EyeToggle, Input, ItemVisibility, PartToggles, Select, Textarea, Toggle, useActionForm, useToast } from "@/components/admin/kit";
 import { HOME_PARTS } from "@/content/visibility";
@@ -297,30 +298,22 @@ function StatsEditor({ initial }: { initial: D[] }) {
 
 function StepsEditor({ initial, errors }: { initial: D[]; errors: Record<string, string[] | undefined> }) {
   // Controlled rows so typed text survives reordering.
-  const [rows, setRows] = useState(() => initial.map((r) => ({ title: s(r.title), text: s(r.text), icon: s(r.icon) || "message", hidden: r.hidden === true })));
+  const [rows, setRows] = useState(() => initial.map((r) => ({ title: s(r.title), text: s(r.text), icon: s(r.icon) || "message", hidden: r.hidden === true, _key: rowKey() })));
   const edit = (i: number, k: "title" | "text" | "icon", v: string) => setRows((a) => a.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
-  const move = (i: number, d: -1 | 1) =>
-    setRows((a) => {
-      const b = [...a];
-      [b[i], b[i + d]] = [b[i + d], b[i]];
-      return b;
-    });
   return (
     <Card title="Steps">
+      <SortableList ids={rows.map((r) => r._key)} itemLabel="step" onReorder={(from, to) => setRows((a) => arrayMove(a, from, to))}>
       <ol className="space-y-3">
         {rows.map((r, i) => (
-          <li key={i} className={`space-y-3 rounded-lg bg-bg-2 p-3 ${r.hidden ? "opacity-60" : ""}`}>
+          <SortableItem key={r._key} id={r._key} className={`space-y-3 rounded-lg bg-bg-2 p-3 ${r.hidden ? "opacity-60" : ""}`}>
             <input type="hidden" name={`steps.${i}.hidden`} value={r.hidden ? "true" : "false"} />
             <div className="flex items-center justify-between">
-              <span className="font-display text-sm font-bold text-accent">{String(i + 1).padStart(2, "0")}</span>
+              <span className="flex items-center gap-1">
+                <DragHandle label={`Move step ${i + 1}`} className="-ml-1" />
+                <span className="font-display text-sm font-bold text-accent">{String(i + 1).padStart(2, "0")}</span>
+              </span>
               <span className="flex gap-1">
                 <EyeToggle hidden={r.hidden} label={`step ${i + 1}`} onChange={(h) => setRows((a) => a.map((x, j) => (j === i ? { ...x, hidden: h } : x)))} />
-                <Btn type="button" variant="ghost" className="h-8 px-2" aria-label={`Move step ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}>
-                  <ArrowUp className="size-4" />
-                </Btn>
-                <Btn type="button" variant="ghost" className="h-8 px-2" aria-label={`Move step ${i + 1} down`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}>
-                  <ArrowDown className="size-4" />
-                </Btn>
               </span>
             </div>
             <div className="grid gap-3 sm:grid-cols-[1fr_10rem]">
@@ -328,9 +321,10 @@ function StepsEditor({ initial, errors }: { initial: D[]; errors: Record<string,
               <Select label="Icon" name={`steps.${i}.icon`} value={r.icon} onChange={(e) => edit(i, "icon", e.target.value)} options={STEP_ICONS} />
             </div>
             <Textarea label="Description" name={`steps.${i}.text`} rows={2} value={r.text} onChange={(e) => edit(i, "text", e.target.value)} errors={errors[`steps.${i}.text`]} />
-          </li>
+          </SortableItem>
         ))}
       </ol>
+      </SortableList>
     </Card>
   );
 }

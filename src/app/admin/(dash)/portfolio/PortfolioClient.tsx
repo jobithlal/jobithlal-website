@@ -2,14 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { ArrowDown, ArrowUp, Film, Plus, Star, X } from "lucide-react";
-import { deleteProject, moveProject, saveProject, toggleFeatured } from "@/app/admin/actions/portfolio";
+import { Film, Plus, Star, X } from "lucide-react";
+import { DragHandle, SortableItem, SortableList, arrayMove } from "@/components/admin/Sortable";
+import { deleteProject, saveProject, toggleFeatured } from "@/app/admin/actions/portfolio";
 import { Btn, Card, ConfirmButton, EyeToggle, Input, PartToggles, Select, Textarea, Toggle, useActionForm, useToast } from "@/components/admin/kit";
 import { PROJECT_PARTS } from "@/content/visibility";
 import { MediaField, MediaPickerButton, type PickedMedia } from "@/components/admin/MediaPicker";
 import { parseVideoLink } from "@/lib/video-embed";
 
-export function ProjectRowControls({ id, featured, first, last, reorderable }: { id: string; featured: boolean; first: boolean; last: boolean; reorderable: boolean }) {
+export function ProjectRowControls({ id, featured }: { id: string; featured: boolean }) {
   const toast = useToast();
   const [pending, start] = useTransition();
   const run = (p: Promise<{ ok: boolean; message?: string; error?: string }>) =>
@@ -22,16 +23,6 @@ export function ProjectRowControls({ id, featured, first, last, reorderable }: {
       <Btn type="button" variant="ghost" className="h-9 px-2" aria-label={featured ? "Remove from homepage" : "Show on homepage"} aria-pressed={featured} disabled={pending} onClick={() => run(toggleFeatured(id, !featured))}>
         <Star className={featured ? "size-4 fill-accent text-accent" : "size-4"} />
       </Btn>
-      {reorderable && (
-        <>
-          <Btn type="button" variant="ghost" className="h-9 px-2" aria-label="Move up" disabled={first || pending} onClick={() => run(moveProject(id, "up"))}>
-            <ArrowUp className="size-4" />
-          </Btn>
-          <Btn type="button" variant="ghost" className="h-9 px-2" aria-label="Move down" disabled={last || pending} onClick={() => run(moveProject(id, "down"))}>
-            <ArrowDown className="size-4" />
-          </Btn>
-        </>
-      )}
     </div>
   );
 }
@@ -112,12 +103,6 @@ export function ProjectForm({
     setLinkInput("");
     setLinkError(null);
   };
-  const moveVideo = (i: number, d: -1 | 1) =>
-    setVideos((a) => {
-      const b = [...a];
-      [b[i], b[i + d]] = [b[i + d], b[i]];
-      return b;
-    });
   const { formProps, pending, errors } = useActionForm(saveProject.bind(null, v.id), {
     trackDirty: true,
     onSuccess: (r) => {
@@ -182,23 +167,22 @@ export function ProjectForm({
                 {g.hidden && <input type="hidden" name="galleryHidden" value={g.id} />}
               </span>
             ))}
+            <SortableList ids={gallery.map((g) => g.id)} layout="grid" itemLabel="image" onReorder={(from, to) => setGallery((a) => arrayMove(a, from, to))}>
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {gallery.map((g, i) => (
-                <li key={g.id} className={`group relative aspect-square overflow-hidden rounded-lg border bg-bg-2 ${g.hidden ? "border-dashed border-line" : "border-line"}`}>
+                <SortableItem key={g.id} id={g.id} className={`group aspect-square overflow-hidden rounded-lg border bg-bg-2 ${g.hidden ? "border-dashed border-line" : "border-line"}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail */}
                   {(g.type === "IMAGE" || g.posterUrl) && <img src={g.type === "IMAGE" ? g.url : g.posterUrl!} alt="" className={`h-full w-full object-cover ${g.hidden ? "opacity-30 grayscale" : ""}`} />}
                   <div className="absolute right-1 top-1 [&>button]:h-7 [&>button]:bg-black/70">
                     <EyeToggle hidden={!!g.hidden} label={`gallery image ${i + 1}`} onChange={(h) => setGallery((a) => a.map((x) => (x.id === g.id ? { ...x, hidden: h } : x)))} />
                   </div>
                   <div className="absolute inset-x-1 bottom-1 flex justify-between">
-                    <button type="button" aria-label="Move earlier" disabled={i === 0} onClick={() => setGallery((a) => { const b = [...a]; [b[i - 1], b[i]] = [b[i], b[i - 1]]; return b; })} className="grid size-7 place-items-center rounded bg-black/70 disabled:opacity-30">
-                      <ArrowUp className="size-3.5 -rotate-90" />
-                    </button>
+                    <DragHandle label={`Move gallery image ${i + 1}`} className="h-7 w-7 bg-black/70 text-white hover:bg-black/80 hover:text-white" />
                     <button type="button" aria-label="Remove from gallery" onClick={() => setGallery((a) => a.filter((x) => x.id !== g.id))} className="grid size-7 place-items-center rounded bg-black/70">
                       <X className="size-3.5" />
                     </button>
                   </div>
-                </li>
+                </SortableItem>
               ))}
               <li className="aspect-square">
                 <MediaPickerButton
@@ -213,6 +197,7 @@ export function ProjectForm({
                 </MediaPickerButton>
               </li>
             </ul>
+            </SortableList>
           </div>
         </Card>
         <Card
@@ -229,9 +214,11 @@ export function ProjectForm({
             </span>
           ))}
           {videos.length > 0 && (
+            <SortableList ids={videos.map(entryKey)} itemLabel="video" onReorder={(from, to) => setVideos((a) => arrayMove(a, from, to))}>
             <ul className="mb-4 space-y-2">
               {videos.map((x, i) => (
-                <li key={entryKey(x)} className={`flex flex-wrap items-center gap-3 rounded-lg border bg-bg-2 p-2 sm:flex-nowrap ${x.hidden ? "border-dashed border-line opacity-60" : "border-line"}`}>
+                <SortableItem key={entryKey(x)} id={entryKey(x)} className={`flex flex-wrap items-center gap-3 rounded-lg border bg-bg-2 p-2 sm:flex-nowrap ${x.hidden ? "border-dashed border-line opacity-60" : "border-line"}`}>
+                  <DragHandle label={`Move video ${i + 1}`} />
                   <span className="w-6 shrink-0 text-center text-xs text-muted">{i + 1}</span>
                   <div className="relative size-14 shrink-0 overflow-hidden rounded-md bg-black">
                     {(() => {
@@ -268,19 +255,14 @@ export function ProjectForm({
                   </select>
                   <EyeToggle hidden={!!x.hidden} label={`video ${i + 1}`} onChange={(h) => patchVideo(i, { hidden: h })} />
                   <div className="flex shrink-0 gap-1">
-                    <Btn type="button" variant="ghost" className="h-8 px-2" aria-label="Move up" disabled={i === 0} onClick={() => moveVideo(i, -1)}>
-                      <ArrowUp className="size-4" />
-                    </Btn>
-                    <Btn type="button" variant="ghost" className="h-8 px-2" aria-label="Move down" disabled={i === videos.length - 1} onClick={() => moveVideo(i, 1)}>
-                      <ArrowDown className="size-4" />
-                    </Btn>
                     <Btn type="button" variant="ghost" className="h-8 px-2" aria-label={`Remove video ${i + 1}`} onClick={() => setVideos((a) => a.filter((_, j) => j !== i))}>
                       <X className="size-4" />
                     </Btn>
                   </div>
-                </li>
+                </SortableItem>
               ))}
             </ul>
+            </SortableList>
           )}
           <div className="flex flex-wrap items-end gap-4">
             <MediaPickerButton

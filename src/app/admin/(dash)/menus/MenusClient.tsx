@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, ExternalLink, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { ExternalLink, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { DragHandle, SortableItem, SortableList, arrayMove } from "@/components/admin/Sortable";
 import { resetMenus, saveMenus } from "@/app/admin/actions/menus";
 import { Btn, Card, ConfirmButton, EyeToggle, Input, Select, useActionForm, useToast } from "@/components/admin/kit";
 
@@ -32,25 +33,21 @@ function LinkList({
   max: number;
 }) {
   const patch = (i: number, p: Partial<MenuRow>) => setRows((a) => a.map((r, j) => (j === i ? { ...r, ...p } : r)));
-  const move = (i: number, d: -1 | 1) =>
-    setRows((a) => {
-      const b = [...a];
-      [b[i], b[i + d]] = [b[i + d], b[i]];
-      return b;
-    });
   return (
     <div className="space-y-3">
       {rows.length === 0 && <p className="text-sm text-muted">No links yet — add the first one below.</p>}
+      <SortableList ids={rows.map((r) => r.key)} itemLabel="link" onReorder={(from, to) => setRows((a) => arrayMove(a, from, to))}>
       <ol className="space-y-3">
         {rows.map((r, i) => {
           const name = (f: string) => `${group}.${i}.${f}`;
           const label = r.label || `link ${i + 1}`;
           return (
-            <li key={r.key} className={`rounded-xl border bg-bg/40 p-3 ${r.visible ? "border-line" : "border-dashed border-line opacity-70"}`}>
+            <SortableItem key={r.key} id={r.key} className={`rounded-xl border bg-bg/40 p-3 ${r.visible ? "border-line" : "border-dashed border-line opacity-70"}`}>
               <input type="hidden" name={name("visible")} value={r.visible ? "true" : "false"} />
               <input type="hidden" name={name("newTab")} value={r.newTab ? "true" : "false"} />
               {group === "header" && <input type="hidden" name={name("dropdown")} value={r.dropdown ? "true" : "false"} />}
               <div className="flex flex-wrap items-end gap-3">
+                <DragHandle label={`Move ${label}`} className="mb-1" />
                 <span className="mb-2.5 w-6 shrink-0 font-display text-sm font-bold text-accent">{String(i + 1).padStart(2, "0")}</span>
                 <Input
                   className="min-w-[9rem] flex-1"
@@ -83,18 +80,12 @@ function LinkList({
                 )}
                 <span className="mb-1 ml-auto flex items-center gap-1">
                   <EyeToggle hidden={!r.visible} label={label} onChange={(h) => patch(i, { visible: !h })} />
-                  <Btn type="button" variant="ghost" className="h-8 px-2" aria-label={`Move ${label} up`} disabled={i === 0} onClick={() => move(i, -1)}>
-                    <ArrowUp className="size-4" />
-                  </Btn>
-                  <Btn type="button" variant="ghost" className="h-8 px-2" aria-label={`Move ${label} down`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}>
-                    <ArrowDown className="size-4" />
-                  </Btn>
                   <Btn type="button" variant="ghost" className="h-8 px-2" aria-label={`Remove ${label}`} onClick={() => setRows((a) => a.filter((_, j) => j !== i))}>
                     <Trash2 className="size-4" />
                   </Btn>
                 </span>
               </div>
-              <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 pl-9 text-xs text-fg-2">
+              <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 pl-[4.25rem] text-xs text-fg-2">
                 <label className="inline-flex cursor-pointer items-center gap-2">
                   <input type="checkbox" className="accent-[var(--color-accent)]" checked={r.newTab} onChange={(e) => patch(i, { newTab: e.target.checked })} />
                   Open in a new tab
@@ -106,10 +97,11 @@ function LinkList({
                   </label>
                 )}
               </div>
-            </li>
+            </SortableItem>
           );
         })}
       </ol>
+      </SortableList>
       <Btn type="button" disabled={rows.length >= max} onClick={() => setRows((a) => [...a, blank()])}>
         <Plus className="size-4" aria-hidden /> Add link
       </Btn>

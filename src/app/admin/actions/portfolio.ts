@@ -224,16 +224,17 @@ export async function deleteProject(projectId: string): Promise<ActionResult> {
   });
 }
 
-export async function moveProject(projectId: string, dir: "up" | "down"): Promise<ActionResult> {
+/** Save the project order after a drag-and-drop (every project id, first to last). */
+export async function reorderProjects(ids: string[]): Promise<ActionResult> {
   return guarded("portfolio:edit", async (user) => {
+    const order = z.array(z.string().max(40)).max(2000).parse(ids);
     const db = requireDb();
-    const all = await db.project.findMany({ orderBy: [{ order: "asc" }, { createdAt: "desc" }], select: { id: true } });
-    const i = all.findIndex((p) => p.id === projectId);
-    const j = dir === "up" ? i - 1 : i + 1;
-    if (i < 0 || j < 0 || j >= all.length) return { ok: true };
-    [all[i], all[j]] = [all[j], all[i]];
-    await db.$transaction(all.map((p, order) => db.project.update({ where: { id: p.id }, data: { order } })));
-    await audit("project.reordered", { userId: user.id, entity: "Project", entityId: projectId });
+    const all = await db.project.findMany({ select: { id: true } });
+    if (order.length !== all.length || all.some((p) => !order.includes(p.id))) {
+      return { ok: false, error: "The project list changed in the meantime — reload the page and try again." };
+    }
+    await db.$transaction(order.map((id, i) => db.project.update({ where: { id }, data: { order: i } })));
+    await audit("project.reordered", { userId: user.id, entity: "Project", details: { count: order.length } });
     updateTag(TAGS.projects);
     refresh();
     return { ok: true };
