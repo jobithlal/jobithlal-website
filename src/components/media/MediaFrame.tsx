@@ -44,16 +44,28 @@ export function MediaFrame({
   const [embedReady, setEmbedReady] = useState(false);
   const [thumbFallback, setThumbFallback] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  // Until the viewport is known (after hydration) no video source is rendered, so a phone never starts
+  // downloading the desktop file first. The poster image covers the frame meanwhile (it is the LCP).
+  const [viewportKnown, setViewportKnown] = useState(false);
+  // Data Saver / 2G–3G: show the poster only, no background video.
+  const [lowData, setLowData] = useState(false);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 767px)");
     const update = () => setIsMobile(mq.matches);
     update();
+    // Viewport and connection are only readable after hydration, so they are synced here once.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setViewportKnown(true);
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    setLowData(Boolean(conn?.saveData || (conn?.effectiveType && /(^|-)(2g|3g)$/.test(conn.effectiveType))));
     mq.addEventListener("change", update);
     return () => mq.removeEventListener("change", update);
   }, []);
 
-  const videoSrc = (isMobile && media.mobileVideoUrl) || media.videoUrl;
+  const pickedSrc = (isMobile && media.mobileVideoUrl) || media.videoUrl;
+  const videoSrc = lowData ? undefined : pickedSrc;
+  const renderVideo = Boolean(videoSrc) && (viewportKnown || !media.mobileVideoUrl);
 
   useEffect(() => {
     const el = videoRef.current;
@@ -63,7 +75,7 @@ export function MediaFrame({
     return () => io.disconnect();
     // The <video> is re-created when its source changes (key={videoSrc}) — watch the new one.
   }, [videoSrc]);
-  const link = !videoSrc ? parseVideoLink(media.externalVideoUrl) : null;
+  const link = !pickedSrc ? parseVideoLink(media.externalVideoUrl) : null;
   const embed = link ? backgroundEmbed(link) : null;
   const uploadedPoster = (isMobile && media.mobileImageUrl) || media.imageUrl;
   const poster = uploadedPoster || embed?.poster;
@@ -93,7 +105,7 @@ export function MediaFrame({
 
   const objectPosition = media.focal;
 
-  if (!videoSrc && !poster) return <Artwork variant={art} className={className} />;
+  if (!pickedSrc && !poster) return <Artwork variant={art} className={className} />;
 
   const [fx = "50%", fy = "50%"] = objectPosition.split(/\s+/);
 
@@ -154,7 +166,7 @@ export function MediaFrame({
           }}
         />
       )}
-      {videoSrc && !reduce && (
+      {renderVideo && !reduce && (
         <video
           ref={videoRef}
           key={videoSrc}

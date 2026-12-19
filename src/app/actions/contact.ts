@@ -44,11 +44,6 @@ export async function submitInquiry(_prev: ContactState, formData: FormData): Pr
 
   // Anti-spam 1: honeypot must stay empty. Pretend success so bots learn nothing.
   if (String(formData.get("website") ?? "") !== "") return SUCCESS;
-  // Anti-spam 2: reject forms filled faster than a person can type.
-  const startedAt = Number(formData.get("startedAt") ?? 0);
-  if (!startedAt || Date.now() - startedAt < MIN_FILL_MS) {
-    return { status: "invalid", message: "Please take a moment to review your message, then send it again.", fieldErrors: {} };
-  }
   // Anti-spam 3: per-IP rate limit (shared across instances when the DB is connected).
   const h = await headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
@@ -61,13 +56,19 @@ export async function submitInquiry(_prev: ContactState, formData: FormData): Pr
   }
 
   const raw = Object.fromEntries(
-    ["name", "email", "service", "details", "company", "phone", "budget", "timeline", "sourcePage"].map((k) => [k, String(formData.get(k) ?? "")]),
+    ["name", "email", "service", "details", "company", "phone", "budget", "timeline", "sourcePage", "landingPage", "referrer", "utmSource", "utmMedium", "utmCampaign"].map((k) => [k, String(formData.get(k) ?? "")]),
   );
   const parsed = inquirySchema.safeParse(raw);
   if (!parsed.success) {
     return { status: "invalid", message: "Please check the highlighted fields.", fieldErrors: parsed.error.flatten().fieldErrors };
   }
   const data = parsed.data;
+  // Anti-spam 2 (after field validation, so an empty or incomplete form always gets field errors): reject forms filled faster than a person can type.
+  const startedAt = Number(formData.get("startedAt") ?? 0);
+  if (!startedAt || Date.now() - startedAt < MIN_FILL_MS) {
+    return { status: "invalid", message: "Please take a moment to review your message, then send it again.", fieldErrors: {} };
+  }
+
   // Only services currently offered on the site are accepted.
   const serviceLabel = (await getServiceOptions()).find((s) => s.value === data.service)?.label;
   if (!serviceLabel) return { status: "invalid", message: "Please check the highlighted fields.", fieldErrors: { service: ["Please choose a service."] } };
@@ -91,6 +92,11 @@ export async function submitInquiry(_prev: ContactState, formData: FormData): Pr
           timeline: data.timeline,
           details: data.details,
           sourcePage: data.sourcePage,
+          landingPage: data.landingPage,
+          referrer: data.referrer,
+          utmSource: data.utmSource,
+          utmMedium: data.utmMedium,
+          utmCampaign: data.utmCampaign,
           submissionKey: key,
           ipHash: hashIp(ip),
           adminEmailStatus: (await emailConfigured()) ? "PENDING" : "NOT_CONFIGURED",
@@ -129,6 +135,9 @@ export async function submitInquiry(_prev: ContactState, formData: FormData): Pr
     ["Budget", data.budget],
     ["Timeline", data.timeline],
     ["Source page", data.sourcePage],
+    ["Landing page", data.landingPage],
+    ["Referrer", data.referrer],
+    ["Campaign", [data.utmSource, data.utmMedium, data.utmCampaign].filter(Boolean).join(" / ") || undefined],
   ];
   const table = rows
     .filter(([, v]) => v)

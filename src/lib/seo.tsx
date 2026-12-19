@@ -6,6 +6,20 @@ const site = siteSettings;
 export type { SiteSettings } from "@/content/schema";
 
 /**
+ * The short brand appended to page titles: the last "|" part of the site name
+ * ("Creative Content Creator in Doha, Qatar | Jobithlal" → "Jobithlal").
+ */
+export function brandName(siteName: string) {
+  return siteName.split("|").pop()!.trim() || siteName;
+}
+
+/** A page title with the brand appended once (never twice when the admin title already ends with it). */
+export function fullTitle(title: string, siteName: string) {
+  const brand = brandName(siteName);
+  return title.toLowerCase().includes(brand.toLowerCase()) ? title : `${title} | ${brand}`;
+}
+
+/**
  * Metadata for a page: the admin's SEO overrides for `path` win, then the
  * page's own defaults, then the site-wide defaults from the SEO manager.
  */
@@ -19,20 +33,22 @@ export async function seoMetadata(
   const description = o.description ?? fallback.description;
   const image = o.ogImageUrl ?? fallback.ogImageUrl ?? seo.shareImageUrl ?? "/og";
   const noindex = o.noindex || fallback.noindex || !seo.allowIndexing;
+  // `absolute` so the layout's "%s | brand" template is not applied a second time.
+  const full = title ? fullTitle(title, seo.siteName) : undefined;
   return {
-    ...(title ? { title } : {}),
+    ...(full ? { title: { absolute: full } } : {}),
     description,
     alternates: { canonical: path },
     openGraph: {
-      title: o.ogTitle ?? (title ? `${title} | ${seo.siteName}` : seo.defaultTitle),
+      title: o.ogTitle ?? full ?? seo.defaultTitle,
       description: o.ogDescription ?? description,
       url: path,
       siteName: seo.siteName,
       type: "website",
       locale: "en_US",
-      images: [{ url: image, width: 1200, height: 630, alt: title ?? seo.siteName }],
+      images: [{ url: image, width: 1200, height: 630, alt: title ?? brandName(seo.siteName) }],
     },
-    twitter: { card: "summary_large_image", title: o.ogTitle ?? title ?? seo.defaultTitle, description: o.ogDescription ?? description, images: [image] },
+    twitter: { card: "summary_large_image", title: o.ogTitle ?? full ?? seo.defaultTitle, description: o.ogDescription ?? description, images: [image] },
     robots: noindex ? { index: false, follow: true } : undefined,
   };
 }

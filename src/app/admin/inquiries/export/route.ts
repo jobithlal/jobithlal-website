@@ -24,14 +24,15 @@ export async function GET(req: NextRequest) {
     ...(sp.get("status") ? { status: sp.get("status") as Prisma.InquiryWhereInput["status"] } : {}),
     ...(sp.get("service") ? { service: sp.get("service")! } : {}),
     ...(sp.get("unread") === "1" ? { readAt: null } : {}),
+    ...(sp.get("qualified") ? { qualified: sp.get("qualified") === "yes" ? true : sp.get("qualified") === "no" ? false : null } : {}),
     ...(q ? { OR: ["name", "email", "company", "details"].map((f) => ({ [f]: { contains: q, mode: "insensitive" } })) } : {}),
   };
   const rows = await requireDb().inquiry.findMany({ where, orderBy: { createdAt: "desc" }, take: 10_000 });
   const labels = await getServiceLabels();
   const svc = (v: string) => labels[v] ?? v;
-  const header = ["Date", "Name", "Email", "Company", "Phone", "Service", "Budget", "Timeline", "Status", "Source page", "Email delivery", "Details"];
+  const header = ["Date", "Name", "Email", "Company", "Phone", "Service", "Budget", "Timeline", "Status", "Qualified", "Form page", "Landing page", "Referrer", "UTM source", "UTM medium", "UTM campaign", "Email delivery", "Details"];
   const lines = rows.map((r) =>
-    [r.createdAt, r.name, r.email, r.company, r.phone, svc(r.service), r.budget, r.timeline, r.status, r.sourcePage, r.adminEmailStatus, r.details].map(cell).join(","),
+    [r.createdAt, r.name, r.email, r.company, r.phone, svc(r.service), r.budget, r.timeline, r.status, r.qualified === null ? "" : r.qualified ? "yes" : "no", r.sourcePage, r.landingPage, r.referrer, r.utmSource, r.utmMedium, r.utmCampaign, r.adminEmailStatus, r.details].map(cell).join(","),
   );
   await audit("inquiry.export", { userId: user.id, details: { count: rows.length } });
   const csv = "﻿" + [header.map(cell).join(","), ...lines].join("\r\n");

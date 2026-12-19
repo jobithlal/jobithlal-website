@@ -62,7 +62,7 @@ export async function Contact({
   const showForm = on("form");
   const serviceOptions = await getServiceOptions();
   return (
-    <section id="contact" aria-labelledby="contact-heading" className="section-y relative">
+    <section id="contact" data-region="contact" aria-labelledby="contact-heading" className="section-y relative">
       <div className="container-x grid gap-14 lg:grid-cols-12 lg:gap-16">
         <div className={showForm ? "lg:col-span-5" : "lg:col-span-8"}>
           <Reveal>
@@ -85,7 +85,7 @@ export async function Contact({
         {showForm && (
         <Reveal delay={0.1} className="lg:col-span-7">
           <div className="rounded-[calc(var(--radius-card)+6px)] border border-line bg-card/40 p-5 sm:p-8 lg:p-10">
-            <ContactForm serviceOptions={serviceOptions} />
+            <ContactForm serviceOptions={serviceOptions} direct={{ email: site.email, whatsapp: site.whatsapp }} />
           </div>
         </Reveal>
         )}

@@ -418,6 +418,16 @@ model Inquiry {
   timeline           String?
   details            String
   sourcePage         String?
+  /// First page of the visit that led to the enquiry (path only), e.g. "/services/social-media-reels".
+  landingPage        String?
+  /// Referring site of that visit (host only, e.g. "www.google.com"); null = direct / unknown.
+  referrer           String?
+  /// utm_source / utm_medium / utm_campaign of the landing visit, when present.
+  utmSource          String?
+  utmMedium          String?
+  utmCampaign        String?
+  /// Manual review by the owner: true = qualified lead, false = not a fit / spam, null = not reviewed yet.
+  qualified          Boolean?
   status             InquiryStatus @default(NEW)
   readAt             DateTime?
   /// Duplicate-submission guard (client-generated key).
@@ -432,6 +442,7 @@ model Inquiry {
 
   @@index([status, createdAt])
   @@index([createdAt])
+  @@index([landingPage])
 }
 
 model InquiryNote {

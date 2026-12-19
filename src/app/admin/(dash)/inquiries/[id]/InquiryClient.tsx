@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { addInquiryNote, deleteInquiry, deleteInquiryNote, setInquiryRead, setInquiryStatus } from "@/app/admin/actions/inquiries";
+import { addInquiryNote, deleteInquiry, deleteInquiryNote, setInquiryQualified, setInquiryRead, setInquiryStatus } from "@/app/admin/actions/inquiries";
 import { Btn, ConfirmButton, Textarea, useActionForm, useToast } from "@/components/admin/kit";
 import { statusLabels } from "../labels";
 
@@ -10,12 +10,14 @@ export function InquiryControls({
   inquiryId,
   status,
   read,
+  qualified,
   canManage,
   canDelete,
 }: {
   inquiryId: string;
   status: keyof typeof statusLabels;
   read: boolean;
+  qualified: boolean | null;
   canManage: boolean;
   canDelete: boolean;
 }) {
@@ -44,6 +46,20 @@ export function InquiryControls({
             </option>
           ))}
         </select>
+      </label>
+      <label className="block">
+        <span className="mb-1.5 block text-sm font-medium text-fg-2">Lead quality</span>
+        <select
+          defaultValue={qualified === null ? "" : qualified ? "yes" : "no"}
+          disabled={!canManage || pending}
+          onChange={(e) => run(setInquiryQualified(inquiryId, e.target.value))}
+          className="h-10 w-full rounded-lg border border-line bg-bg-2 px-3 text-sm disabled:opacity-60"
+        >
+          <option value="">Not reviewed</option>
+          <option value="yes">Qualified — real project that fits</option>
+          <option value="no">Not qualified — not a fit / spam</option>
+        </select>
+        <span className="mt-1 block text-xs text-muted">Used by the landing-page report on the Inquiries list.</span>
       </label>
       <div className="flex flex-wrap gap-2">
         {canManage && read && (

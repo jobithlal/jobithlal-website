@@ -8,6 +8,7 @@ import { resolveMenus } from "./nav";
 import { ThemeScript } from "./Theme";
 import { getBlogSettings } from "@/lib/blog";
 import { Analytics } from "@/components/analytics/Analytics";
+import { AttributionCapture } from "@/components/analytics/AttributionCapture";
 import { JsonLd, siteJsonLd } from "@/lib/seo";
 
 /** Public-site frame: header, main landmark and footer. The admin has its own layout. */
@@ -35,6 +36,7 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
       <Providers>
         <Suspense fallback={null}>
           <ScrollReset />
+          <AttributionCapture />
         </Suspense>
         <Suspense fallback={<HeaderShell {...headerProps} pathname={null} />}>
           <Header {...headerProps} />
