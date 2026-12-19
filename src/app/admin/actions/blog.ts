@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh, updateTag } from "next/cache";
+import { refresh, updateTag, revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { requireDb } from "@/lib/db";
@@ -44,6 +44,7 @@ const postSchema = z.object({
 
 function bust() {
   updateTag(TAGS.blog);
+  revalidatePath("/sitemap.xml"); // the sitemap is a cached route handler
   refresh();
 }
 

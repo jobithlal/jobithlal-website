@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { refresh, updateTag } from "next/cache";
+import { refresh, updateTag, revalidatePath } from "next/cache";
 import type { Prisma } from "@/generated/prisma/client";
 import { requireDb } from "@/lib/db";
 import { audit } from "@/lib/audit";
@@ -114,7 +114,9 @@ export async function saveService(slug: string, fd: FormData): Promise<ActionRes
     }
     await audit("service.updated", { userId: user.id, entity: "Service", entityId: current.id, details: { slug } });
     updateTag(TAGS.services);
+    revalidatePath("/sitemap.xml"); // the sitemap is a cached route handler
     updateTag(TAGS.projects);
+    revalidatePath("/sitemap.xml"); // the sitemap is a cached route handler
     refresh();
     return { ok: true, message: s.enabled ? `${s.title} saved and live.` : `${s.title} saved. It’s switched off, so it isn’t on the website yet.` };
   });
@@ -170,7 +172,9 @@ export async function createService(fd: FormData): Promise<ActionResult<{ slug: 
     });
     await audit("service.created", { userId: user.id, entity: "Service", entityId: created.id, details: { slug, title } });
     updateTag(TAGS.services);
+    revalidatePath("/sitemap.xml"); // the sitemap is a cached route handler
     updateTag(TAGS.projects);
+    revalidatePath("/sitemap.xml"); // the sitemap is a cached route handler
     return { ok: true, message: `${title} created. Fill in the content, then switch it on.`, data: { slug } };
   });
 }
@@ -202,7 +206,9 @@ export async function deleteService(slug: string): Promise<ActionResult> {
     });
     await audit("service.deleted", { userId: user.id, entity: "Service", entityId: svc.id, details: { slug, title: svc.title } });
     updateTag(TAGS.services);
+    revalidatePath("/sitemap.xml"); // the sitemap is a cached route handler
     updateTag(TAGS.projects);
+    revalidatePath("/sitemap.xml"); // the sitemap is a cached route handler
     refresh();
     return { ok: true, message: `${svc.title} deleted.` };
   });

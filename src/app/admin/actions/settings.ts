@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { refresh, updateTag } from "next/cache";
+import { refresh, updateTag, revalidatePath } from "next/cache";
 import type { Prisma } from "@/generated/prisma/client";
 import { requireDb } from "@/lib/db";
 import { audit } from "@/lib/audit";
@@ -58,6 +58,7 @@ export async function saveGeneralSettings(fd: FormData): Promise<ActionResult> {
     await audit("settings.general", { userId: user.id, entity: "SiteSettings" });
     updateTag(TAGS.settings);
     updateTag(TAGS.projects);
+    revalidatePath("/sitemap.xml"); // the sitemap is a cached route handler
     refresh();
     return { ok: true, message: "Settings saved and live." };
   });

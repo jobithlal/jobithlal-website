@@ -4,7 +4,7 @@ import { z } from "zod";
 import { PROJECT_PARTS, parseHiddenParts } from "@/content/visibility";
 
 import { parseVideoLink } from "@/lib/video-embed";
-import { refresh, updateTag } from "next/cache";
+import { refresh, updateTag, revalidatePath } from "next/cache";
 import { requireDb } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { TAGS } from "@/lib/content";
@@ -208,6 +208,7 @@ export async function saveProject(projectId: string | null, fd: FormData): Promi
       details: { title: saved.title, status },
     });
     updateTag(TAGS.projects);
+    revalidatePath("/sitemap.xml"); // the sitemap is a cached route handler
     refresh();
     const msg = data.intent === "publish" ? "Published — it's live on the website." : data.intent === "unpublish" ? "Unpublished — it's now a draft." : status === "PUBLISHED" ? "Saved and live." : "Draft saved.";
     return { ok: true, message: msg, data: { id: saved.id } };
@@ -220,6 +221,7 @@ export async function deleteProject(projectId: string): Promise<ActionResult> {
     const p = await requireDb().project.delete({ where: { id: z.string().max(40).parse(projectId) } });
     await audit("project.deleted", { userId: user.id, entity: "Project", entityId: p.id, details: { title: p.title } });
     updateTag(TAGS.projects);
+    revalidatePath("/sitemap.xml"); // the sitemap is a cached route handler
     return { ok: true, message: `“${p.title}” deleted. Its media files are still in the library.` };
   });
 }
@@ -236,6 +238,7 @@ export async function reorderProjects(ids: string[]): Promise<ActionResult> {
     await db.$transaction(order.map((id, i) => db.project.update({ where: { id }, data: { order: i } })));
     await audit("project.reordered", { userId: user.id, entity: "Project", details: { count: order.length } });
     updateTag(TAGS.projects);
+    revalidatePath("/sitemap.xml"); // the sitemap is a cached route handler
     refresh();
     return { ok: true };
   });
@@ -246,6 +249,7 @@ export async function toggleFeatured(projectId: string, featured: boolean): Prom
     await requireDb().project.update({ where: { id: projectId }, data: { featured } });
     await audit("project.featured", { userId: user.id, entity: "Project", entityId: projectId, details: { featured } });
     updateTag(TAGS.projects);
+    revalidatePath("/sitemap.xml"); // the sitemap is a cached route handler
     refresh();
     return { ok: true, message: featured ? "Shown on the homepage." : "Removed from the homepage." };
   });
