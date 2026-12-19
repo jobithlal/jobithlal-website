@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
+import { DragHandle, SortableItem, SortableList, arrayMove } from "@/components/admin/Sortable";
 import { saveTeam } from "@/app/admin/actions/team";
 import { Btn, Card, EyeToggle, Input, useActionForm } from "@/components/admin/kit";
 import { MediaField, type PickedMedia } from "@/components/admin/MediaPicker";
@@ -20,33 +21,23 @@ export function TeamClient({
   const [rows, setRows] = useState<Member[]>(() => initial.map((m) => ({ ...m, key: m.id ?? crypto.randomUUID() })));
   const { formProps, pending, errors } = useActionForm(saveTeam, { trackDirty: true });
   const patch = (i: number, p: Partial<Member>) => setRows((a) => a.map((r, j) => (j === i ? { ...r, ...p } : r)));
-  const move = (i: number, d: -1 | 1) =>
-    setRows((a) => {
-      const b = [...a];
-      [b[i], b[i + d]] = [b[i + d], b[i]];
-      return b;
-    });
 
   return (
     <form {...formProps} className="space-y-6">
       <fieldset disabled={!canEdit} className="min-w-0 space-y-4">
         {rows.length === 0 && <Card title="No team members yet">Add the first person below.</Card>}
+        <SortableList ids={rows.map((m) => m.key)} itemLabel="person" disabled={!canEdit} onReorder={(from, to) => setRows((a) => arrayMove(a, from, to))}>
         <ol className="space-y-4">
           {rows.map((m, i) => (
-            <li key={m.key} className={`rounded-xl border bg-card p-4 ${m.visible ? "border-line" : "border-dashed border-line opacity-70"}`}>
+            <SortableItem key={m.key} id={m.key} disabled={!canEdit} className={`rounded-xl border bg-card p-4 ${m.visible ? "border-line" : "border-dashed border-line opacity-70"}`}>
               {m.id && <input type="hidden" name={`members.${i}.id`} value={m.id} />}
               <input type="hidden" name={`members.${i}.visible`} value={m.visible ? "true" : "false"} />
               <div className="mb-3 flex items-center gap-2">
+                <DragHandle label={`Move ${m.name || "person"}`} className="-ml-1" />
                 <span className="font-display text-sm font-bold text-accent">{String(i + 1).padStart(2, "0")}</span>
                 <span className="truncate text-sm font-semibold">{m.name || "New person"}</span>
                 <span className="ml-auto flex items-center gap-1">
                   <EyeToggle hidden={!m.visible} label={m.name || `person ${i + 1}`} onChange={(h) => patch(i, { visible: !h })} />
-                  <Btn type="button" variant="ghost" className="h-8 px-2" aria-label={`Move ${m.name || "person"} up`} disabled={i === 0} onClick={() => move(i, -1)}>
-                    <ArrowUp className="size-4" />
-                  </Btn>
-                  <Btn type="button" variant="ghost" className="h-8 px-2" aria-label={`Move ${m.name || "person"} down`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}>
-                    <ArrowDown className="size-4" />
-                  </Btn>
                   <Btn type="button" variant="ghost" className="h-8 px-2" aria-label={`Remove ${m.name || "person"}`} onClick={() => setRows((a) => a.filter((_, j) => j !== i))}>
                     <Trash2 className="size-4" />
                   </Btn>
@@ -75,9 +66,10 @@ export function TeamClient({
                   />
                 </div>
               </div>
-            </li>
+            </SortableItem>
           ))}
         </ol>
+        </SortableList>
         <Btn
           type="button"
           onClick={() => setRows((a) => [...a, { id: null, key: crypto.randomUUID(), name: "", role: "", focal: "50% 30%", visible: true, photo: null }])}

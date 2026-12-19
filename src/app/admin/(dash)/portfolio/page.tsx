@@ -6,6 +6,8 @@ import { can } from "@/lib/auth/permissions";
 import { requireDb } from "@/lib/db";
 import { Badge, BtnLink, EmptyState, PageHeader } from "@/components/admin/kit";
 import { dayFmt } from "@/lib/admin/format";
+import { SortableRows } from "@/components/admin/Sortable";
+import { reorderProjects } from "@/app/admin/actions/portfolio";
 import { ProjectRowControls } from "./PortfolioClient";
 
 export const metadata: Metadata = { title: "Portfolio" };
@@ -66,32 +68,45 @@ export default async function PortfolioPage({ searchParams }: PageProps<"/admin/
       {projects.length === 0 ? (
         <EmptyState title="No projects yet">Add your first project — it stays a draft until you publish it.</EmptyState>
       ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
-          {projects.map((p, i) => {
-            const thumb = p.cover ? (p.cover.type === "IMAGE" ? p.cover.url : p.cover.posterUrl) : null;
-            return (
-              <li key={p.id} className="flex flex-wrap items-center gap-4 bg-card p-3 sm:flex-nowrap">
-                <div className="size-16 shrink-0 overflow-hidden rounded-lg bg-bg-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail */}
-                  {thumb && <img src={thumb} alt="" className="h-full w-full object-cover" />}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <Link href={`/admin/portfolio/${p.id}`} className="font-semibold hover:text-accent">
-                    {p.title}
-                  </Link>
-                  <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-                    <Badge tone={p.status === "PUBLISHED" ? "accent" : "muted"}>{p.status === "PUBLISHED" ? "Published" : "Draft"}</Badge>
-                    {p.isDemo && <Badge tone="warn">Sample</Badge>}
-                    {p.featured && <Badge>Featured</Badge>}
-                    <span>{p.category.label}</span>
-                    <span>· updated {dayFmt.format(p.updatedAt)}</span>
-                  </p>
-                </div>
-                {canEdit && <ProjectRowControls id={p.id} featured={p.featured} first={i === 0} last={i === projects.length - 1} reorderable={!status && !category} />}
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          {canEdit && (status || category) && <p className="mb-2 text-xs text-muted">Clear the filters to reorder projects by dragging.</p>}
+          <SortableRows
+            ariaLabel="Projects"
+            itemLabel="project"
+            disabled={!canEdit || Boolean(status || category)}
+            save={reorderProjects}
+            listClassName="divide-y divide-line overflow-hidden rounded-xl border border-line"
+            itemClassName="flex flex-wrap items-center gap-4 bg-card p-3 sm:flex-nowrap"
+            rows={projects.map((p) => {
+              const thumb = p.cover ? (p.cover.type === "IMAGE" ? p.cover.url : p.cover.posterUrl) : null;
+              return {
+                id: p.id,
+                label: p.title,
+                content: (
+                  <>
+                    <div className="size-16 shrink-0 overflow-hidden rounded-lg bg-bg-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail */}
+                      {thumb && <img src={thumb} alt="" className="h-full w-full object-cover" />}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/admin/portfolio/${p.id}`} className="font-semibold hover:text-accent">
+                        {p.title}
+                      </Link>
+                      <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+                        <Badge tone={p.status === "PUBLISHED" ? "accent" : "muted"}>{p.status === "PUBLISHED" ? "Published" : "Draft"}</Badge>
+                        {p.isDemo && <Badge tone="warn">Sample</Badge>}
+                        {p.featured && <Badge>Featured</Badge>}
+                        <span>{p.category.label}</span>
+                        <span>· updated {dayFmt.format(p.updatedAt)}</span>
+                      </p>
+                    </div>
+                    {canEdit && <ProjectRowControls id={p.id} featured={p.featured} />}
+                  </>
+                ),
+              };
+            })}
+          />
+        </>
       )}
     </>
   );

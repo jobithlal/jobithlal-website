@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
+import { DragHandle, SortableItem, SortableList, arrayMove, rowKey } from "@/components/admin/Sortable";
 import { saveService } from "@/app/admin/actions/services";
 import { Btn, Card, EyeToggle, Input, PartToggles, Select, Textarea, Toggle, useActionForm } from "@/components/admin/kit";
 import { SERVICE_PAGE_PARTS } from "@/content/visibility";
@@ -108,30 +109,21 @@ export function ServiceForm({ slug, v, canEdit, storageReady }: { slug: string; 
 }
 
 function Rows({ title, prefix, fields, initial, max, long }: { title: string; prefix: string; fields: [string, string][]; initial: Row[]; max: number; long?: boolean }) {
-  const [rows, setRows] = useState<Row[]>(initial);
+  // Each row carries a client-only key so it keeps its identity while being dragged.
+  const [rows, setRows] = useState<(Row & { _key: string })[]>(() => initial.map((r) => ({ ...r, _key: rowKey() })));
   const edit = (i: number, k: string, val: string) => setRows((a) => a.map((r, j) => (j === i ? { ...r, [k]: val } : r)));
-  const move = (i: number, d: -1 | 1) =>
-    setRows((a) => {
-      const b = [...a];
-      [b[i], b[i + d]] = [b[i + d], b[i]];
-      return b;
-    });
   return (
     <Card title={title}>
+      <SortableList ids={rows.map((r) => r._key)} itemLabel={`${title} item`} onReorder={(from, to) => setRows((a) => arrayMove(a, from, to))}>
       <ol className="space-y-3">
         {rows.map((r, i) => (
-          <li key={i} className={`rounded-lg bg-bg-2 p-3 ${r.hidden ? "opacity-60" : ""}`}>
+          <SortableItem key={r._key} id={r._key} className={`rounded-lg bg-bg-2 p-3 ${r.hidden ? "opacity-60" : ""}`}>
             <input type="hidden" name={`${prefix}.${i}.hidden`} value={r.hidden ? "true" : "false"} />
             <div className="mb-2 flex items-center justify-end gap-1">
+              <DragHandle label={`Move ${title} item ${i + 1}`} className="-ml-1" />
               <span className="mr-auto">
                 <EyeToggle hidden={!!r.hidden} label={`${title} item ${i + 1}`} onChange={(h) => setRows((a) => a.map((x, j) => (j === i ? { ...x, hidden: h } : x)))} />
               </span>
-              <Btn type="button" variant="ghost" className="h-8 px-2" aria-label={`Move ${title} item ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}>
-                <ArrowUp className="size-4" />
-              </Btn>
-              <Btn type="button" variant="ghost" className="h-8 px-2" aria-label={`Move ${title} item ${i + 1} down`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}>
-                <ArrowDown className="size-4" />
-              </Btn>
               <Btn type="button" variant="ghost" className="h-8 px-2" aria-label={`Remove ${title} item ${i + 1}`} onClick={() => setRows((a) => a.filter((_, j) => j !== i))}>
                 <Trash2 className="size-4" />
               </Btn>
@@ -145,11 +137,12 @@ function Rows({ title, prefix, fields, initial, max, long }: { title: string; pr
                 ),
               )}
             </div>
-          </li>
+          </SortableItem>
         ))}
       </ol>
+      </SortableList>
       {rows.length < max && (
-        <Btn type="button" className="mt-3" onClick={() => setRows((a) => [...a, Object.fromEntries(fields.map(([k]) => [k, ""]))])}>
+        <Btn type="button" className="mt-3" onClick={() => setRows((a) => [...a, { ...Object.fromEntries(fields.map(([k]) => [k, ""])), _key: rowKey() }])}>
           <Plus className="size-4" aria-hidden /> Add
         </Btn>
       )}
